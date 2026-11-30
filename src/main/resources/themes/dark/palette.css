@@ -79,6 +79,33 @@
 
     -color-olive-green: #96B68D;
 
+    /* Main window colors (kept separate from Date Fixer's surfaces). */
+    -color-main-base: #272727;
+    -color-main-mid-base: #1e1f22;
+    -color-main-cyan: #3b8787;
+    -color-main-orange: #cf6418;
+    -color-main-blue: #355091;
+    -color-main-text: #e4e1e1;
+
+    /* Main workspace and table surfaces. */
+    -color-workspace-background: #1b1e22;
+    -color-workspace-panel: #22262b;
+    -color-workspace-toolbar: #272c32;
+    -color-workspace-menu-text: #d8dee7;
+    -color-workspace-menu-hover: #343b44;
+    -color-workspace-menu-item-hover: #354c63;
+    -color-table-background: #202429;
+    -color-table-alternate: #24292f;
+    -color-table-header: #2b3037;
+    -color-table-header-border: #3b424b;
+    -color-table-header-text: #c3ccd7;
+    -color-table-nested-header: #30363e;
+    -color-table-row-border: #2c3239;
+    -color-table-row-hover: #303841;
+    -color-table-selection: #304b64;
+    -color-table-text: #dce2e9;
+    -color-table-focus: #5797cb;
+
     /* ============================================================================
        JavaFX Mapped Aliases (Bridge for legacy JavaFX lookups)
        ========================================================================== */
@@ -94,4 +121,18 @@
     -fx-base-cyan: -color-status-cyan;
     -fx-base-orange: -color-status-orange;
     -fx-base-pink: -color-status-pink;
+}
+
+/* Dialogs may load only the button stylesheet on their dialog pane. */
+.root, .dialog-pane {
+    -color-button-background: #343a42;
+    -color-button-border: #454d58;
+    -color-button-text: #e5eaf0;
+    -color-button-hover: #414b57;
+    -color-button-pressed: #2a3038;
+    -color-button-focus: #7ba5ca;
+    -color-button-primary: #245f91;
+    -color-button-primary-hover: #2c75ad;
+    -color-button-destructive: #793b40;
+    -color-button-destructive-hover: #94464c;
 }

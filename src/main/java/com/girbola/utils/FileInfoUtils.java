@@ -254,6 +254,11 @@ public class FileInfoUtils {
         List<FileInfo> fileInfo_list = new ArrayList<>();
         DirectoryStream<Path> list = createDirectoryStream(Paths.get(folderInfo.getFolderPath()), filter_directories);
 
+        if (list == null) {
+            Messages.sprintfError("Could not create directory stream for: " + folderInfo.getFolderPath());
+            return Collections.emptyList();
+        }
+
         Iterator<Path> listIterator = list.iterator();
 
         sprintf("newDirStream created took: " + (System.currentTimeMillis() - start));
@@ -423,7 +428,7 @@ public class FileInfoUtils {
                 fileInfo.setDate(creationDate);
             } else {
                 boolean fileNameHadDate = FileInfoUtils.tryFileNameDate(fileInfo);
-                if (!fileNameHadDate) {
+                if (fileNameHadDate) {
                     FileInfoUtils.setSuggested(fileInfo);
                     fileInfo.setSuggested(true);
                 } else {
@@ -714,7 +719,7 @@ public class FileInfoUtils {
         Path originalPath = Paths.get(fileInfo.getOrgPath());
 
         // Check initial conditions
-        if (!Files.exists(originalPath) && !Files.exists(Paths.get(fileInfo.getWorkDir())) || Main.getProcessCancelled()) {
+        if (Main.getProcessCancelled() || !Files.exists(originalPath) || !Files.exists(Paths.get(fileInfo.getWorkDir()))) {
             Main.setProcessCancelled(true);
             return false;
         }
@@ -748,9 +753,7 @@ public class FileInfoUtils {
     private static void createDirectoriesIfNotExists(Path path) {
         if (!Files.exists(path.getParent())) {
             try {
-                if (Files.isWritable(path.getFileName())) {
-                    Files.createDirectories(path.getParent());
-                }
+                Files.createDirectories(path.getParent());
             } catch (IOException e) {
                 Messages.sprintfError("Can't create directories: " + path.getParent());
                 Messages.errorSmth(ERROR, "Can't create directories", e, Misc.getLineNumber(), true);
@@ -808,7 +811,7 @@ public class FileInfoUtils {
         while (iterator.hasNext()) {
             FileInfo fileInfo = iterator.next();
             Path path = Paths.get(fileInfo.getOrgPath());
-            if (Files.exists(path)) {
+            if (!Files.exists(path)) {
                 iterator.remove();
             }
         }
@@ -831,14 +834,17 @@ public class FileInfoUtils {
         }
         if (compareFolderInfoContentBySizes.size() != compareMediaFilesContentBySizes.size()) {
             Messages.warningText("FolderInfo and mediaFiles size are not equal! FolderInfo: " + compareFolderInfoContentBySizes.size() + " mediaFiles: " + compareMediaFilesContentBySizes.size());
-            for (FileInfo fileInfo : folderInfo.getFileInfoList()) {
-
-                for (Path mediaFile : mediaFilesInCurrentFolder) {
+            for (Path mediaFile : mediaFilesInCurrentFolder) {
+                boolean found = false;
+                for (FileInfo fileInfo : folderInfo.getFileInfoList()) {
                     if (fileInfo.getOrgPath().equals(mediaFile.toString())) {
                         Messages.sprintf("checkFolderForChangedFilesAndFolder fileInfo: " + fileInfo);
                         Messages.sprintf("checkFolderForChangedFilesAndFolder mediaFile: " + mediaFile);
+                        found = true;
                         break;
                     }
+                }
+                if (!found) {
                     newFilesToAdd.add(mediaFile);
                 }
             }
@@ -1090,6 +1096,8 @@ public class FileInfoUtils {
         boolean fileNameDateFound = tryFileNameDate(fileInfo);
         if (!fileNameDateFound) {
             FileInfoUtils.setBad(fileInfo);
+        } else {
+            FileInfoUtils.setSuggested(fileInfo);
         }
         return false;
     }
@@ -1098,8 +1106,7 @@ public class FileInfoUtils {
         long date = FileNameParseUtils.hasFileNameDate(path);
         if (date >= 1) {
             fileInfo.setDate(date);
-            setGood(fileInfo);
-            fileInfo.setSuggested(true);
+            setSuggested(fileInfo);
             return true;
         }
         return false;

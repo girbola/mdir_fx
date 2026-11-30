@@ -943,10 +943,6 @@
     -fx-border-width: 0;
     -fx-border-radius: 3;
 
-    /*-fx-padding: 0;*/
-
-
-
 }
 
 .buttonDateTimeContainer {
@@ -980,4 +976,12 @@
     -fx-background-color: null;
     -fx-padding: 0em 0.083333em 0em 0em;
     -fx-border-color: transparent derive(-color-surface, -70%) transparent transparent;
+}
+
+
+.tooltip {
+    -fx-font-size: 12px;
+    -fx-background-radius: 10;
+    -fx-border-color: orange;
+    -fx-border-radius: 10;
 }

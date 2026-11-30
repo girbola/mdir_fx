@@ -161,9 +161,12 @@ public class RenderVisibleNode {
         switch (handle_thumb(fileInfo, thumbInfo)) {
             case 0:
                 if (FileUtils.supportedHeic(file)) {
-                    Task<List<BufferedImage>> videoTask = new MFFmpegFrameGrabber(
-                            fileInfo, imageView, UIContants.THUMBNAIL_MAX_WIDTH - 2);
-                    submitThumbnail(imageView, videoTask, false);
+//                    Task<List<BufferedImage>> videoTask = new MFFmpegFrameGrabber(
+//                            fileInfo, imageView, UIContants.THUMBNAIL_MAX_WIDTH - 2);
+//                    submitThumbnail(imageView, videoTask, false);
+                    Task<Image> imageTask = new ConvertImage_Byte(
+                            file, thumbInfo, UIContants.THUMBNAIL_MAX_WIDTH, null);
+                    submitThumbnail(imageView, imageTask, true);
                 } else if (FileUtils.supportedImage(file) || FileUtils.supportedRaw(file)) {
                     Task<Image> imageTask = new ConvertImage_Byte(
                             file, thumbInfo, UIContants.THUMBNAIL_MAX_WIDTH, null);
@@ -341,15 +344,14 @@ public class RenderVisibleNode {
                         for (Node tiles : ((TilePane) scrollPane_NODE).getChildren()) {
                             if (tiles instanceof StackPane
                                     && paneBounds.intersects(tiles.localToScene(tiles.getBoundsInLocal()))) {
-                                if (tiles instanceof StackPane) {
-                                    if (tiles instanceof StackPane) {
                                         ImageView iv = (ImageView) tiles.lookup("#imageView");
                                         StackPane stackPane = (StackPane) tiles.lookup("#imageFrame");
                                         if (iv != null) {
                                             imageViewsMap.put(iv, (FileInfo) stackPane.getUserData());
+                                            Messages.sprintf("Found visible imageView: " + iv + " with fileInfo: " + stackPane.getUserData());
                                         }
-                                    }
-                                }
+                                    
+
                             }
                         }
                     }

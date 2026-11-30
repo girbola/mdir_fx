@@ -4,7 +4,6 @@ package com.girbola.controllers.importimages;
 import com.girbola.fileinfo.FileInfo;
 import javafx.concurrent.Task;
 
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -17,38 +16,20 @@ import static com.girbola.Main.simpleDates;
  */
 public class CreateDateList extends Task<Map<String, List<FileInfo>>> {
 
-	private Path path;
-	private List<FileInfo> list;
-	private Map<String, List<FileInfo>> map = new HashMap<>();
+	private final List<FileInfo> list;
 
 	public CreateDateList(List<FileInfo> aList) {
 		this.list = aList;
 	}
 
 	@Override
-	protected Map<String, List<FileInfo>> call() throws Exception {
-		List<String> dateMap = new ArrayList<>();
-
+	protected Map<String, List<FileInfo>> call() {
+		Map<String, List<FileInfo>> map = new HashMap<>();
 		for (FileInfo fi : list) {
-			if (!dateMap.contains(simpleDates.getSdf_ymd_minus().format(fi.getDate()))) {
-				dateMap.add(simpleDates.getSdf_ymd_minus().format(fi.getDate()));
-			}
-		}
-		for (String d : dateMap) {
-			List<FileInfo> list = findList(d, this.list);
-			map.put(d, list);
+			String date = simpleDates.getSdf_ymd_minus().format(fi.getDate());
+			map.computeIfAbsent(date, ignored -> new ArrayList<>()).add(fi);
 		}
 		return map;
-	}
-
-	private List<FileInfo> findList(String d, List<FileInfo> list) {
-		List<FileInfo> theList = new ArrayList<>();
-		for (FileInfo fi : list) {
-			if (simpleDates.getSdf_ymd_minus().format(fi.getDate()).equals(d)) {
-				theList.add(fi);
-			}
-		}
-		return theList;
 	}
 
 }

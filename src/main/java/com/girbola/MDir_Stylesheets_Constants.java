@@ -8,11 +8,11 @@ public enum MDir_Stylesheets_Constants {
 	DATEFIXER("dateFixer.css"),
 	DIALOGS("dialogs.css"),
 	DIALOGSSTYLE("dialogsStyle.css"),
-	FOLDERCHOOSER("folderChooser.css"),
-	IMAGEVIEWER("imageViewer.css"),
-	MAINSTYLE("mainStyle.css"),
-	MODENA("modena/modena.css"),
-	OPTIONPANE( "option_pane.css"),
+    MAINSTYLE("mainStyle.css"),
+//	IMAGEVIEWER("imageViewer.css"),
+
+//	MODENA("modena/modena.css"),
+//	OPTIONPANE( "option_pane.css"),
 	PALETTE("palette.css"),
 	VLCPLAYER("vlcPlayer.css");
 

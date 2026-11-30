@@ -69,6 +69,7 @@ module com.girbola {
     requires org.kordamp.ikonli.javafx;
     requires org.kordamp.ikonli.fontawesome6;
     requires org.kordamp.ikonli.bootstrapicons;
+    requires org.kordamp.ikonli.boxicons;
     requires org.kordamp.ikonli.fluentui;
     requires org.kordamp.ikonli.material2;
     requires org.kordamp.ikonli.materialdesign2;
@@ -167,7 +168,7 @@ module com.girbola {
     opens com.girbola.vlcj to javafx.fxml;
 
     // Shared utility packages (common.*)
-    opens common.media to javafx.fxml;
+    opens common.media to javafx.fxml, org.junit.platform.commons;
     opens common.utils to javafx.fxml, org.junit.platform.commons;
     opens common.utils.date to javafx.fxml;
     opens common.utils.regexdynamically to javafx.fxml;

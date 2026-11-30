@@ -304,6 +304,7 @@
                 <groupId>org.openjfx</groupId>
                 <artifactId>javafx-maven-plugin</artifactId>
                 <version>${javafx.maven.plugin.version}</version>
+
                 <executions>
                     <execution>
                         <id>default-cli</id>

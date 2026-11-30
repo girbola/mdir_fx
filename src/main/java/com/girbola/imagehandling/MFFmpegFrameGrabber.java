@@ -66,6 +66,7 @@ public class MFFmpegFrameGrabber extends Task<List<BufferedImage>> implements Th
     }
 
     public static List<Long> grabListOfTimeLineMicros(long totalDurationMicros) {
+        Messages.sprintf("[MFFmpegFrameGrabber] Total duration in microseconds: " + totalDurationMicros);
         List<Long> list = new ArrayList<>();
         double durationSec = totalDurationMicros / 1_000_000.0;
 
@@ -88,6 +89,7 @@ public class MFFmpegFrameGrabber extends Task<List<BufferedImage>> implements Th
     }
 
     public List<BufferedImage> frameGrabber(Path path) {
+    Messages.sprintf("[MFFmpegFrameGrabber] Grabbing frames for: " + path);
         if (FileUtils.supportedHeic(path)) {
             try {
                 return decodeHeic(path);
@@ -147,6 +149,7 @@ public class MFFmpegFrameGrabber extends Task<List<BufferedImage>> implements Th
     }
 
     private List<BufferedImage> decodeHeic(Path path) throws IOException, InterruptedException {
+        Messages.sprintf("[MFFmpegFrameGrabber] Decoding HEIC image: " + path);
         Path cacheKey = path.toAbsolutePath().normalize();
         BasicFileAttributes attributes = Files.readAttributes(cacheKey, BasicFileAttributes.class);
         synchronized (HEIC_CACHE) {
@@ -201,11 +204,13 @@ public class MFFmpegFrameGrabber extends Task<List<BufferedImage>> implements Th
     }
 
     private static BufferedImage copyImage(BufferedImage image) {
+        Messages.sprintf("[MFFmpegFrameGrabber] Copying image for caching");
         return new BufferedImage(image.getColorModel(), image.copyData(null),
                 image.isAlphaPremultiplied(), null);
     }
 
     private static BufferedImage scaleHeicImage(BufferedImage image) {
+        Messages.sprintf("[MFFmpegFrameGrabber] Scaling HEIC image to fit within " + UIContants.THUMBNAIL_MAX_WIDTH + "x" + UIContants.THUMBNAIL_MAX_HEIGHT);
         double scale = Math.min(UIContants.THUMBNAIL_MAX_WIDTH / image.getWidth(),
                 UIContants.THUMBNAIL_MAX_HEIGHT / image.getHeight());
         int width = Math.max(1, (int) Math.round(image.getWidth() * scale));
@@ -231,7 +236,6 @@ public class MFFmpegFrameGrabber extends Task<List<BufferedImage>> implements Th
 
     @Override
     protected void succeeded() {
-        super.succeeded();
         if (previewReleased) {
             return;
         }

@@ -107,7 +107,7 @@ public class LoadingProcess {
         }
 
         loadingStage.setTitle("loadingprocess_task: " + Main.conf.getWindowStartPosX());
-        loadingStage.setAlwaysOnTop(true);
+        //loadingStage.setAlwaysOnTop(true);
         Main.centerWindowDialog(loadingStage);
     }
 

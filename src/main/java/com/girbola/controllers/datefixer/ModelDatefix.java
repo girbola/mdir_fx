@@ -117,74 +117,111 @@ public class ModelDatefix extends DateFixerModel {
         }
     }
 
-    public void updateCameraInfos(List<FileInfo> fileInfo_List) {
+    public void populateCameraSelector(List<FileInfo> fileInfo_List) {
         getCameras_TableView().getItems().clear();
         getDateFix_Utils().createTableEXIF_Data_Selector_list(fileInfo_List, getCameras_TableView().getItems(), MetadataField.CAMERA.getType());
 
     }
 
-    public void updateDateInfos(List<FileInfo> fileInfo_List) {
+    public void populateDateSelector(List<FileInfo> fileInfo_List) {
         getDates_TableView().getItems().clear();
         getDateFix_Utils().createDates_list(fileInfo_List);
     }
 
-    public void updateLocationInfos(List<FileInfo> fileInfo_List) {
+    public void populateLocationSelector(List<FileInfo> fileInfo_List) {
         getLocations_TableView().getItems().clear();
         getDateFix_Utils().createTableEXIF_Data_Selector_list(fileInfo_List, getLocations_TableView().getItems(), MetadataField.LOCATION.getType());
 
     }
 
-    public void updateEventsInfos(List<FileInfo> fileInfo_List) {
+    public void populateEventSelector(List<FileInfo> fileInfo_List) {
         getEvents_TableView().getItems().clear();
         getDateFix_Utils().createTableEXIF_Data_Selector_list(fileInfo_List, getEvents_TableView().getItems(), MetadataField.EVENT.getType());
     }
 
-    public void updateUsersInfos(List<FileInfo> fileInfo_List) {
+    public void populateUserSelector(List<FileInfo> fileInfo_List) {
         getUsers_TableView().getItems().clear();
         getDateFix_Utils().createTableEXIF_Data_Selector_list(fileInfo_List, getUsers_TableView().getItems(), MetadataField.USER.getType());
     }
 
-    public void updateAllInfos(List<FileInfo> fileInfo_List) {
+    public void populateAllSelectors(List<FileInfo> fileInfo_List) {
         getCameras_TableView().getItems().clear();
         getDates_TableView().getItems().clear();
         getEvents_TableView().getItems().clear();
         getLocations_TableView().getItems().clear();
         getUsers_TableView().getItems().clear();
 
-        updateCameraInfos(fileInfo_List);
-        updateDateInfos(fileInfo_List);
-        updateEventsInfos(fileInfo_List);
-        updateLocationInfos(fileInfo_List);
-        updateUsersInfos(fileInfo_List);
+        populateCameraSelector(fileInfo_List);
+        populateDateSelector(fileInfo_List);
+        populateEventSelector(fileInfo_List);
+        populateLocationSelector(fileInfo_List);
+        populateUserSelector(fileInfo_List);
     }
 
-    public void updateAllInfos(TilePane gridPane) {
+    public void populateAllSelectors(TilePane tilePane) {
         getCameras_TableView().getItems().clear();
         getDates_TableView().getItems().clear();
         getEvents_TableView().getItems().clear();
         getLocations_TableView().getItems().clear();
         getUsers_TableView().getItems().clear();
 
-        updateCameraInfo(tilePane);
-        updateDatesInfos(tilePane);
-        updateEventsInfos(tilePane);
-        updateLocationsInfos(tilePane);
-        updateUsersInfos(tilePane);
+        SelectorFiles files = collectSelectorFiles(tilePane);
+        populateMetadataSelector(files.metadataFiles(), getCameras_TableView(), MetadataField.CAMERA);
+        dateFix_Utils.createDates_list(files.dateFiles());
+        populateMetadataSelector(files.metadataFiles(), getEvents_TableView(), MetadataField.EVENT);
+        populateMetadataSelector(files.metadataFiles(), getLocations_TableView(), MetadataField.LOCATION);
+        populateMetadataSelector(files.metadataFiles(), getUsers_TableView(), MetadataField.USER);
     }
 
-    public void updateCameraInfo(TilePane tilePane) {
+    public void populateDisplayedSelectors(TilePane tilePane) {
+        SelectorFiles files = collectSelectorFiles(tilePane);
+        populateMetadataSelector(files.metadataFiles(), getCameras_TableView(), MetadataField.CAMERA);
+        dateFix_Utils.createDates_list(files.dateFiles());
+        populateMetadataSelector(files.metadataFiles(), getLocations_TableView(), MetadataField.LOCATION);
+        populateMetadataSelector(files.metadataFiles(), getEvents_TableView(), MetadataField.EVENT);
+    }
+
+    static SelectorFiles collectSelectorFiles(TilePane tilePane) {
+        List<FileInfo> metadataFiles = new ArrayList<>();
+        List<FileInfo> dateFiles = new ArrayList<>();
+        for (Node node : tilePane.getChildren()) {
+            if (node instanceof VBox) {
+                FileInfo fileInfo = (FileInfo) node.getUserData();
+                boolean imageFrame = DateFixConstants.IMAGEFRAME.getType().equals(node.getId());
+                if (fileInfo != null) {
+                    metadataFiles.add(fileInfo);
+                    if (imageFrame) {
+                        dateFiles.add(fileInfo);
+                    }
+                } else if (imageFrame) {
+                    Messages.errorSmth(ModelDatefix.class.getSimpleName(), "fileinfo were null!", null, Misc.getLineNumber(), true);
+                }
+            }
+        }
+        return new SelectorFiles(metadataFiles, dateFiles);
+    }
+
+    record SelectorFiles(List<FileInfo> metadataFiles, List<FileInfo> dateFiles) {
+    }
+
+    private void populateMetadataSelector(List<FileInfo> files, TableView<EXIF_Data_Selector> tableView,
+                                          MetadataField metadataField) {
+        dateFix_Utils.createTableEXIF_Data_Selector_list(files, tableView.getItems(), metadataField.getType());
+    }
+
+    public void populateCameraSelector(TilePane tilePane) {
         updateMetadataInfos(tilePane, getCameras_TableView(), MetadataField.CAMERA.getType());
     }
 
-    public void updateEventsInfos(TilePane tilePane) {
+    public void populateEventSelector(TilePane tilePane) {
         updateMetadataInfos(tilePane, getEvents_TableView(), MetadataField.EVENT.getType());
     }
 
-    public void updateLocationsInfos(TilePane tilePane) {
+    public void populateLocationSelector(TilePane tilePane) {
         updateMetadataInfos(tilePane, getLocations_TableView(), MetadataField.LOCATION.getType());
     }
 
-    public void updateUsersInfos(TilePane tilePane) {
+    public void populateUserSelector(TilePane tilePane) {
         updateMetadataInfos(tilePane, getUsers_TableView(), MetadataField.USER.getType());
     }
 
@@ -201,7 +238,7 @@ public class ModelDatefix extends DateFixerModel {
         dateFix_Utils.createTableEXIF_Data_Selector_list(fileInfos, tableView.getItems(), metadataType);
     }
 
-    public void updateDatesInfos(TilePane tilePane) {
+    public void populateDateSelector(TilePane tilePane) {
         List<FileInfo> fileInfo_list = new ArrayList<>();
         for (Node node : tilePane.getChildren()) {
             if (node instanceof VBox && node.getId().equals(DateFixConstants.IMAGEFRAME.getType())) {
@@ -254,7 +291,7 @@ public class ModelDatefix extends DateFixerModel {
                     errorSmth(ERROR, "", null, Misc.getLineNumber(), true);
                 }
                 model_Main.tables().refreshAllTables();
-                updateAllInfos(getFolderInfo_full().getFileInfoList());
+                populateAllSelectors(getFolderInfo_full().getFileInfoList());
 
                 getFolderInfo_full().setChanged(true);
                 setDateTime(getFolderInfo_full().getMinDate(), true);

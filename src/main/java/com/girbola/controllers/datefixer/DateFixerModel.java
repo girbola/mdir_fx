@@ -1,5 +1,6 @@
 package com.girbola.controllers.datefixer;
 
+import com.girbola.controllers.main.tables.TableUtils;
 import com.girbola.messages.Messages;
 import common.utils.date.DateUtils;
 import javafx.application.Platform;
@@ -118,4 +119,7 @@ public class DateFixerModel {
         return end_time;
     }
 
+    public void refreshTableViews() {
+
+    }
 }

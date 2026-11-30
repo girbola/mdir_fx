@@ -1,5 +1,6 @@
 package com.girbola.controllers.operate;
 
+import com.girbola.MDir_Stylesheets_Constants;
 import com.girbola.Main;
 import com.girbola.dialogs.YesNoCancelDialogController;
 import com.girbola.fileinfo.FileInfo;
@@ -53,7 +54,9 @@ public class Dialogue implements Callable<SimpleIntegerProperty> {
                     Main.bundle.getString("yes"), Main.bundle.getString("no"), Main.bundle.getString("abort"));
 
             Scene scene = new Scene(parent);
-            scene.getStylesheets().add(Main.class.getResource(Main.conf.getThemePath() + "dialogs.css").toExternalForm());
+            scene.getStylesheets().add(Main.class.getResource(Main.conf.getThemePath() + MDir_Stylesheets_Constants.PALETTE.getType()).toExternalForm());
+            scene.getStylesheets().add(Main.class.getResource(Main.conf.getThemePath() + MDir_Stylesheets_Constants.DIALOGS.getType()).toExternalForm());
+
             stage.setScene(scene);
             stage.showAndWait();
         } catch (Exception e) {

@@ -449,7 +449,9 @@ public class MenuBarController {
             // Main.class.getResource(conf.getThemePath() +
             // "dateFixer.css").toExternalForm());
 
-            viewIgnored_scene.getStylesheets().add(Main.class.getResource(Main.conf.getThemePath() + "viewignoredlist.css").toExternalForm());
+            viewIgnored_scene.getStylesheets().add(Main.class.getResource(Main.conf.getThemePath() + MDir_Stylesheets_Constants.PALETTE.getType()).toExternalForm());
+            viewIgnored_scene.getStylesheets().add(Main.class.getResource(Main.conf.getThemePath() + MDir_Stylesheets_Constants.MAINSTYLE.getType()).toExternalForm());
+
             Stage viewIgnored_stage = new Stage();
             viewIgnored_stage.setScene(viewIgnored_scene);
             viewIgnored_stage.show();

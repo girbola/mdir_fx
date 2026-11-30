@@ -8,6 +8,7 @@
 <?import javafx.scene.control.MenuButton?>
 <?import javafx.scene.control.MenuItem?>
 <?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.SplitPane?>
 <?import javafx.scene.control.Tab?>
 <?import javafx.scene.control.TabPane?>
 <?import javafx.scene.control.TextField?>
@@ -689,29 +690,40 @@
                 </VBox>
             </left>
             <center>
-                <HBox focusTraversable="true" maxHeight="1.7976931348623157E308" styleClass="imagesContainerScrollPane" BorderPane.alignment="TOP_LEFT">
-                    <children>
-                        <AnchorPane focusTraversable="true" styleClass="imagesContainer" HBox.hgrow="ALWAYS">
+                <SplitPane fx:id="centerRightSplitPane" dividerPositions="1.0" orientation="HORIZONTAL" BorderPane.alignment="TOP_LEFT">
+                    <items>
+                        <HBox focusTraversable="true" maxHeight="1.7976931348623157E308" styleClass="imagesContainerScrollPane">
                             <children>
-                                <ScrollPane fx:id="df_scrollPane" fitToHeight="true" fitToWidth="true" pannable="true" styleClass="photo-gallery" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0">
-                                    <content>
-                                        <TilePane fx:id="df_tilePane" hgap="16.0" styleClass="imagesContainer photo-gallery-canvas" tileAlignment="TOP_LEFT" vgap="16.0">
-                                            <padding>
-                                                <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
-                                            </padding>
-                                            <children>
-                                    <fx:include source="ImageFrameCard.fxml" />
-                                            </children>
-                                 <padding>
-                                    <Insets right="30.0" />
-                                 </padding>
-                                        </TilePane>
-                                    </content>
-                                </ScrollPane>
+                                <AnchorPane focusTraversable="true" styleClass="imagesContainer" HBox.hgrow="ALWAYS">
+                                    <children>
+                                        <ScrollPane fx:id="df_scrollPane" fitToHeight="true" fitToWidth="true" pannable="true" styleClass="photo-gallery" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0">
+                                            <content>
+                                                <TilePane fx:id="df_tilePane" hgap="16.0" styleClass="imagesContainer photo-gallery-canvas" tileAlignment="TOP_LEFT" vgap="16.0">
+                                                    <padding>
+                                                        <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
+                                                    </padding>
+                                                    <children>
+                                            <fx:include source="ImageFrameCard.fxml" />
+                                                    </children>
+                                         <padding>
+                                            <Insets right="30.0" />
+                                         </padding>
+                                                </TilePane>
+                                            </content>
+                                        </ScrollPane>
+                                    </children>
+                                </AnchorPane>
                             </children>
-                        </AnchorPane>
-                    </children>
-                </HBox>
+                        </HBox>
+                        <ScrollPane fx:id="rightInfoPanel_scrollPane" fitToHeight="true" fitToWidth="true" hbarPolicy="NEVER" maxWidth="350.0" minWidth="0.0" pannable="true" prefHeight="0.0" prefWidth="350.0" styleClass="rightInfoPanel_scrollPane" vbarPolicy="AS_NEEDED" visible="false">
+                            <content>
+                                <VBox fx:id="rightInfoPanel" styleClass="metadataVbox">
+
+                                </VBox>
+                            </content>
+                        </ScrollPane>
+                    </items>
+                </SplitPane>
             </center>
             <bottom>
                 <HBox styleClass="rootBottomBar" BorderPane.alignment="TOP_LEFT">
@@ -733,15 +745,7 @@
                     </children>
                 </HBox>
             </bottom>
-            <right>
-                <ScrollPane fx:id="rightInfoPanel_scrollPane" fitToHeight="true" fitToWidth="true" hbarPolicy="NEVER" maxWidth="350.0" minWidth="350.0" pannable="true" prefHeight="0.0" prefWidth="350.0" styleClass="rightInfoPanel_scrollPane" vbarPolicy="AS_NEEDED" visible="false" BorderPane.alignment="CENTER">
-                    <content>
-                        <VBox fx:id="rightInfoPanel" styleClass="metadataVbox">
 
-                        </VBox>
-                    </content>
-                </ScrollPane>
-            </right>
         </BorderPane>
     </children>
 </AnchorPane>

@@ -178,48 +178,101 @@ public class DateTaken {
 
     public static long getMetaDataCreationDate(Metadata metaData, Path path) {
 
+        if (metaData == null || path == null) {
+            return 0;
+        }
+
         Iterable<Directory> directories = metaData.getDirectories();
+        boolean imageLike = FileUtils.supportedImage(path.toFile())
+                || FileUtils.supportedRaw(path.toFile())
+                || FileUtils.supportedHeic(path);
 
-        if (FileUtils.supportedImage(path.toFile()) || FileUtils.supportedRaw(path.toFile())) {
-            ExifSubIFDDirectory directory2 = metaData.getFirstDirectoryOfType(ExifSubIFDDirectory.class);
-// create a descriptor
-            Date date = null;
-            try {
-                date = directory2.getDate(ExifSubIFDDirectory.TAG_DATETIME_ORIGINAL);
-                if (date != null) {
-                    return date.getTime();
-                }
-            } catch (Exception ex) {
+        if (imageLike) {
+            ExifSubIFDDirectory subIfd = metaData.getFirstDirectoryOfType(ExifSubIFDDirectory.class);
+            Long date = getTagDate(subIfd, ExifSubIFDDirectory.TAG_DATETIME_ORIGINAL);
+            if (date != null) {
+                return date;
+            }
 
+            date = getTagDate(subIfd, ExifSubIFDDirectory.TAG_DATETIME_DIGITIZED);
+            if (date != null) {
+                return date;
+            }
+
+            ExifIFD0Directory ifd0 = metaData.getFirstDirectoryOfType(ExifIFD0Directory.class);
+            date = getTagDate(ifd0, ExifIFD0Directory.TAG_DATETIME);
+            if (date != null) {
+                return date;
             }
 
             for (Directory directory : directories) {
-                if (directory != null) {
-                    date = directory.getDate(ExifSubIFDDirectory.TAG_DATETIME_ORIGINAL);
-                    if (date != null) {
-                        return date.getTime();
-                    }
+                date = getTagDate(directory, ExifSubIFDDirectory.TAG_DATETIME_ORIGINAL);
+                if (date != null) {
+                    return date;
+                }
+
+                date = getTagDate(directory, ExifSubIFDDirectory.TAG_DATETIME_DIGITIZED);
+                if (date != null) {
+                    return date;
+                }
+
+                date = getTagDate(directory, ExifIFD0Directory.TAG_DATETIME);
+                if (date != null) {
+                    return date;
+                }
+
+                date = getTagDate(directory, QuickTimeDirectory.TAG_CREATION_TIME);
+                if (date != null) {
+                    return date;
+                }
+
+                date = getTagDate(directory, Mp4VideoDirectory.TAG_CREATION_TIME);
+                if (date != null) {
+                    return date;
                 }
             }
         } else if (FileUtils.supportedVideo(path)) {
             for (Directory directory : directories) {
-                if (directory != null) {
-                    Date videoDate_EXIF = directory.getDate(ExifSubIFDDirectory.TAG_DATETIME_ORIGINAL);
-                    if (videoDate_EXIF != null) {
-                        return videoDate_EXIF.getTime();
-                    }
-                    Date tag_creation_time_QUICKTIME = directory.getDate(QuickTimeDirectory.TAG_CREATION_TIME);
-                    if (tag_creation_time_QUICKTIME != null) {
-                        return tag_creation_time_QUICKTIME.getTime();
-                    }
-                    Date tag_creation_time_MP4 = directory.getDate(Mp4VideoDirectory.TAG_CREATION_TIME);
-                    if (tag_creation_time_MP4 != null) {
-                        return tag_creation_time_MP4.getTime();
-                    }
+                Long date = getTagDate(directory, ExifSubIFDDirectory.TAG_DATETIME_ORIGINAL);
+                if (date != null) {
+                    return date;
+                }
+
+                date = getTagDate(directory, ExifSubIFDDirectory.TAG_DATETIME_DIGITIZED);
+                if (date != null) {
+                    return date;
+                }
+
+                date = getTagDate(directory, ExifIFD0Directory.TAG_DATETIME);
+                if (date != null) {
+                    return date;
+                }
+
+                date = getTagDate(directory, QuickTimeDirectory.TAG_CREATION_TIME);
+                if (date != null) {
+                    return date;
+                }
+
+                date = getTagDate(directory, Mp4VideoDirectory.TAG_CREATION_TIME);
+                if (date != null) {
+                    return date;
                 }
             }
         }
+
         return 0;
+    }
+
+    private static Long getTagDate(Directory directory, int tagType) {
+        if (directory == null) {
+            return null;
+        }
+        try {
+            Date date = directory.getDate(tagType);
+            return date != null ? date.getTime() : null;
+        } catch (Exception ex) {
+            return null;
+        }
     }
 
     public static Metadata readMetaData(Path path) {

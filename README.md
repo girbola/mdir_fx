@@ -62,15 +62,20 @@ Use this software carefully, especially when working with important media files.
 ### Button styling
 
 `src/main/resources/themes/shared/buttons.css` defines the common JavaFX
-`.button` appearance and states. `themes/dark/buttons.css` and
-`themes/light/buttons.css` supply the theme colors. Screen stylesheets import
-their theme's `buttons.css`; new windows should load it as well.
+`.button` appearance and states. Dark button colors are defined in
+`themes/dark/palette.css`; light button colors are in `themes/light/buttons.css`.
+Screen stylesheets import their theme's `buttons.css`; new windows should load
+it as well.
 
 Add the `primary` or `destructive` style class for a reusable variant. For a
 screen-specific appearance, add another class and override only the needed
 properties, for example `.button.my-action` and `.button.my-action:hover`.
 More specific selectors and inline styles take precedence over the shared
 defaults; avoid repeating a global `.button` rule in screen stylesheets.
+
+The dark palette also defines the main workspace and table colors, alongside
+the colors already used by the date editor. Other dark styles and some inline
+Java styles still contain their own colors.
 
 ### Required Versions
 

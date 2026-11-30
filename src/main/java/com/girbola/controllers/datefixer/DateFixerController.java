@@ -54,6 +54,7 @@ import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.SeparatorMenuItem;
+import javafx.scene.control.SplitPane;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
@@ -84,6 +85,7 @@ public class DateFixerController {
     private QuickPick_Navigator quickPick_Navigator;
     private ModelDatefix modelDatefix;
     private ModelMain model_main;
+    private double rightInfoDividerPosition = 0.78;
 
     //@formatter:off
 	@FXML private AnchorPane df_anchorPane;
@@ -161,6 +163,7 @@ public class DateFixerController {
 	@FXML private Button select_none_btn;
 	@FXML private Label selection_text;
 	@FXML private ScrollPane rightInfoPanel_scrollPane;
+  @FXML private SplitPane centerRightSplitPane;
 	@FXML private Label selected;
 	// FXML needed! DateTimeAdjusterController
 	@FXML DateTimeAdjusterController dateTimeAdjusterController;
@@ -754,12 +757,38 @@ public class DateFixerController {
             }
         });
         rightInfoPanel_scrollPane.setMinWidth(0);
-        rightInfoPanel_scrollPane.setPrefWidth(0);
-        rightInfoPanel_scrollPane.setMaxWidth(0);
+        rightInfoPanel_scrollPane.setPrefWidth(350);
+        rightInfoPanel_scrollPane.setMaxWidth(350);
+        rightInfoPanel_scrollPane.setManaged(false);
+        rightInfoPanel_scrollPane.setVisible(false);
         rightInfoPanel.setVisible(false);
+        rightInfoPanel.setManaged(false);
         rightInfoPanel.setMinWidth(-100);
         rightInfoPanel.setMaxWidth(-100);
         rightInfoPanel.setPrefWidth(-100);
+
+        if (centerRightSplitPane == null) {
+            rightInfoPanel_scrollPane.setPrefWidth(0);
+            rightInfoPanel_scrollPane.setMaxWidth(0);
+        } else {
+            rightInfoPanel.setMinWidth(0);
+            rightInfoPanel.setPrefWidth(350);
+            rightInfoPanel.setMaxWidth(Double.MAX_VALUE);
+            rightInfoPanel.setFillWidth(true);
+            bindRightPanelTablesToWidth();
+        }
+
+        if (centerRightSplitPane != null) {
+            Platform.runLater(() -> {
+                centerRightSplitPane.setDividerPositions(1.0);
+                centerRightSplitPane.getDividers().forEach(divider -> divider.positionProperty().addListener((obs, oldPos, newPos) -> {
+                    double pos = newPos.doubleValue();
+                    if (pos < 0.98) {
+                        rightInfoDividerPosition = pos;
+                    }
+                }));
+            });
+        }
 
         selectorController.getInfoTables_container().setMinWidth(250);
         selectorController.getInfoTables_container().setMaxWidth(250);
@@ -787,7 +816,7 @@ public class DateFixerController {
                             pickDateTime_Start,
                             pickDateTime_End,
                             openFileLocation);
-                    modelDatefix.updateAllInfos(modelDatefix.getTilePane());
+                    modelDatefix.populateAllSelectors(modelDatefix.getTilePane());
                 });
 
                 if (event.getTarget() instanceof VBox vbox && ((Node) event.getTarget()).getId().equals(DateFixConstants.IMAGEFRAME.getType())) {
@@ -816,6 +845,19 @@ public class DateFixerController {
         MenuItem menuItem = new MenuItem(bundleText);
         menuItem.getStyleClass().add("dateFixerContextMenu");
         return menuItem;
+    }
+
+    private void bindRightPanelTablesToWidth() {
+        Platform.runLater(() -> {
+            if (rightInfoPanel == null || rightInfoPanel_scrollPane == null) {
+                return;
+            }
+            for (Node node : rightInfoPanel.lookupAll(".table-view")) {
+                if (node instanceof TableView<?> tableView && !tableView.prefWidthProperty().isBound()) {
+                    tableView.prefWidthProperty().bind(rightInfoPanel_scrollPane.widthProperty().subtract(20));
+                }
+            }
+        });
     }
 
     // @formatter:off
@@ -863,7 +905,12 @@ public class DateFixerController {
                 modelDatefix.getTilePane().getChildren().removeAll(toRemove);
                 modelDatefix.getAllNodes().removeAll(toRemove);
                 modelDatefix.getFolderInfo_full().getFileInfoList().removeAll(fileInfo_toRemove);
+                modelDatefix.refreshTableViews();
+                
+                modelDatefix.populateDisplayedSelectors(df_tilePane);
 
+
+//modelDatefix.
                 DateFixLoadingProcessLoader.reNumberTheFrames(modelDatefix);
 
             }
@@ -1008,6 +1055,36 @@ public class DateFixerController {
     @FXML private void hideRightInfo_btn_action(ActionEvent event) {
         boolean show = !modelDatefix.getRightInfo_visible();
         hideRightInfo_btn.setRotate(DateFixerControllerUtils.arrowRotation(show));
+
+        if (centerRightSplitPane != null && !centerRightSplitPane.getDividers().isEmpty()) {
+            if (show) {
+                rightInfoPanel_scrollPane.setMinWidth(0);
+                rightInfoPanel_scrollPane.setPrefWidth(350);
+                rightInfoPanel_scrollPane.setMaxWidth(350);
+                rightInfoPanel.setMinWidth(0);
+                rightInfoPanel.setPrefWidth(350);
+                rightInfoPanel.setMaxWidth(Double.MAX_VALUE);
+                rightInfoPanel.setFillWidth(true);
+                rightInfoPanel_scrollPane.setManaged(true);
+                rightInfoPanel_scrollPane.setVisible(true);
+                rightInfoPanel.setManaged(true);
+                rightInfoPanel.setVisible(true);
+                centerRightSplitPane.setDividerPositions(rightInfoDividerPosition);
+            } else {
+                double currentDivider = centerRightSplitPane.getDividerPositions()[0];
+                if (currentDivider < 0.98) {
+                    rightInfoDividerPosition = currentDivider;
+                }
+                centerRightSplitPane.setDividerPositions(1.0);
+                rightInfoPanel_scrollPane.setManaged(false);
+                rightInfoPanel_scrollPane.setVisible(false);
+                rightInfoPanel.setManaged(false);
+                rightInfoPanel.setVisible(false);
+            }
+            modelDatefix.setRightInfo_visible(show);
+            return;
+        }
+
         rightInfoPanel_scrollPane.setVisible(show);
         DateFixerControllerUtils.setFixedWidth(rightInfoPanel_scrollPane,
                 DateFixerControllerUtils.panelWidth(show, 350, 0));
