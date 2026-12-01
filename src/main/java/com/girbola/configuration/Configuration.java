@@ -47,4 +47,28 @@ public class Configuration extends ConfigurationDefaults {
         return this.model_Main;
     }
 
+    public void applyPersistedSettings(Configuration source) {
+        setBetterQualityThumbs(source.isBetterQualityThumbs());
+        setConfirmOnExit(source.isConfirmOnExit());
+        setId_counter(source.getId_counter().get());
+        setShowFullPath(source.isShowFullPath());
+        setShowHints(source.isShowHints());
+        setShowTooltips(source.isShowTooltips());
+        setCurrentTheme(source.getCurrentTheme());
+        setThemePath(source.getThemePath());
+        setVlcPath(source.getVlcPath());
+        setVlcSupport(source.isVlcSupport());
+        setSaveDataToHD(source.isSaveDataToHD());
+        setWindowStartPosX(source.getWindowStartPosX());
+        setWindowStartPosY(source.getWindowStartPosY());
+        setWindowStartWidth(source.getWindowStartWidth());
+        setWindowStartHeight(source.getWindowStartHeight());
+        setImageViewXProperty(source.getImageViewXPosition());
+        setImageViewYProperty(source.getImageViewYPosition());
+        setWorkDirSerialNumber(source.getWorkDirSerialNumber());
+        if (source.getWorkDir() != null && !source.getWorkDir().isBlank()) {
+            setWorkDir(source.getWorkDir());
+        }
+    }
+
 }

@@ -583,26 +583,22 @@ public class ConfigurationSQLHandler extends DriveInfoDao {
     public static boolean loadConfiguration(Configuration configuration) {
         Messages.sprintf("loadConfiguration Loading SQL config: " + Main.conf.getAppDataPath() + " - " + Main.conf.getConfiguration_db_fileName());
 
-        ConfigurationSQLHandler.checkConnection();
-        if (!SQL_Utils.isDbAccessible(connection, SQLTableEnums.CONFIGURATION.getType()) || !SQL_Utils.isDbAccessible(connection, SQLTableEnums.CONFIGURATION.getType())) {
+        if (!ConfigurationSQLHandler.checkConnection()) {
+            return false;
+        }
+        if (!SQL_Utils.isDbAccessible(connection, SQLTableEnums.CONFIGURATION.getType())) {
             Messages.sprintf("loadConfiguration database not accessible: " + SQLTableEnums.CONFIGURATION.getType());
 
-            ConfigurationSQLHandler.createConfigurationDatabase();
-
-            // Re-acquire an open connection before inserting (createConfigurationDatabase used it)
-            Connection conn = getConnection();
-            ConfigurationSQLHandler.insertConfiguration(conn, Main.conf);
-
-            boolean b = ConfigurationSQLHandler.closeConnection();
-            if (b) {
-                SQL_Utils.closeConnection(connection);
+            boolean created = ConfigurationSQLHandler.createConfigurationDatabase();
+            ConfigurationSQLHandler.closeConnection();
+            if (!created || !ConfigurationSQLHandler.checkConnection()) {
+                return false;
             }
-            return true;
+            return loadTableSQL(configuration);
         }
 
         Messages.sprintf("loadConfiguration connection were connected: " + SQL_Utils.getUrl(connection));
-        loadTableSQL(configuration);
-        return true;
+        return loadTableSQL(configuration);
     }
 
     /**

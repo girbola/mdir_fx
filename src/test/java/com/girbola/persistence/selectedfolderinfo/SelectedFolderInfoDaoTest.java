@@ -89,4 +89,25 @@ public class SelectedFolderInfoDaoTest {
         assertTrue(loaded2.isIgnored());
         assertEquals("SERIAL456", loaded2.getDriveSerialNumber());
     }
+
+    @Test
+    void readSelectedFoldersCanBeAppliedWithoutDuplicates() throws SQLException {
+        assertTrue(SelectedFolderInfoDao.createSelectedFoldersDBTable(connection));
+        assertTrue(SelectedFolderInfoDao.insertSelectedFoldersToDB(connection,
+                List.of(new SelectedFolder("C:\\Saved", true, false, true, false, "SERIAL"))));
+
+        List<SelectedFolder> loaded = SelectedFolderInfoDao.readSelectedFolders(connection);
+        ModelMain model = new ModelMain();
+        assertTrue(model.getSelectedFolders().getSelectedFolderScanner_obs().isEmpty());
+        SelectedFolderInfoDao.addSelectedFolders(model, loaded);
+        SelectedFolderInfoDao.addSelectedFolders(model, loaded);
+
+        assertEquals(1, model.getSelectedFolders().getSelectedFolderScanner_obs().size());
+        assertEquals("SERIAL", model.getSelectedFolders().getSelectedFolderScanner_obs().getFirst().getDriveSerialNumber());
+    }
+
+    @Test
+    void readSelectedFoldersReportsMissingTable() {
+        assertThrows(SQLException.class, () -> SelectedFolderInfoDao.readSelectedFolders(connection));
+    }
 }

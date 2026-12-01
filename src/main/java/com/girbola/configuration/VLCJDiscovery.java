@@ -25,6 +25,10 @@ public class VLCJDiscovery {
 	}
 
 	public static boolean discovery(Path path) {
+		return discovery(path, Main.conf);
+	}
+
+	private static boolean discovery(Path path, Configuration configuration) {
 		Messages.sprintf("disvocery started: " + path);
 		NativeDiscovery dis = new NativeDiscovery() {
 			@Override
@@ -53,7 +57,7 @@ public class VLCJDiscovery {
 		Messages.sprintf("Found?: " + found);
 		if (found) {
 			Messages.sprintf("VLC found? " + found + " discoveredPath: " + dis.discoveredPath());
-			Main.conf.setVlcPath(dis.discoveredPath());
+			configuration.setVlcPath(dis.discoveredPath());
 //			checkVlcPlayerVersion();
 			return true;
 		} else {
@@ -62,7 +66,11 @@ public class VLCJDiscovery {
 		}
 	}
 	public static void initVlc() {
-		boolean found = discovery(null);
+		initVlc(Main.conf);
+	}
+
+	public static void initVlc(Configuration configuration) {
+		boolean found = discovery(null, configuration);
 		if (found) {
 			Messages.sprintf("Found");
 		} else {

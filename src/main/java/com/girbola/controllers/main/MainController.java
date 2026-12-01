@@ -205,7 +205,7 @@ public class MainController {
         double each = Math.max(0, Math.floor((inner - collapsed * (3 - visibles)) / visibles));
         for (int i = 0; i < 3; i++) {
             double w = shown[i] ? each : collapsed;
-            parents[i].setMinWidth(w);
+            parents[i].setMinWidth(shown[i] ? 0 : collapsed);
             parents[i].setPrefWidth(w);
             parents[i].setMaxWidth(w);
         }

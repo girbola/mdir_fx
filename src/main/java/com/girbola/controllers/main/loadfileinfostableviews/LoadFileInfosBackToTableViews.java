@@ -1,8 +1,8 @@
 package com.girbola.controllers.main.loadfileinfostableviews;
 
 import com.girbola.Main;
+import com.girbola.configuration.ConfigurationSqlConnection;
 import com.girbola.controllers.main.ModelMain;
-import com.girbola.controllers.main.sql.ConfigurationSQLHandler;
 import com.girbola.controllers.main.tables.TableUtils;
 import com.girbola.controllers.main.tables.model.SavedFolderInfos;
 import com.girbola.controllers.loading.LoadingProcessTask;
@@ -33,6 +33,10 @@ public class LoadFileInfosBackToTableViews extends Service<Boolean> {
         this.loadingProcessTask = loadingProcessTask;
     }
 
+    public LoadFileInfosBackToTableViews(ModelMain modelMain, LoadingProcessTask loadingProcessTask) {
+        this(modelMain, null, loadingProcessTask);
+    }
+
     @Override
     protected Task<Boolean> createTask() {
         if (loadingProcessTask != null) {
@@ -42,14 +46,34 @@ public class LoadFileInfosBackToTableViews extends Service<Boolean> {
         return new Task<>() {
             @Override
             protected Boolean call() {
+                Connection loadConnection = connection;
+                boolean ownsConnection = loadConnection == null;
+                if (ownsConnection) {
+                    loadConnection = ConfigurationSqlConnection.connectToDatabase(
+                            Main.conf.getAppDataPath(), Main.conf.getConfiguration_db_fileName());
+                }
+                try {
+                    return loadFolders(loadConnection);
+                } finally {
+                    if (ownsConnection) {
+                        SQL_Utils.closeConnection(loadConnection);
+                    }
+                }
+            }
+
+            private Boolean loadFolders(Connection loadConnection) {
                 Messages.sprintf("LoadFileInfosBackToTableViews starts " + Paths.get(Main.conf.getAppDataPath() + File.separator + Main.conf.getConfiguration_db_fileName()));
 
-                if (!SQL_Utils.isDbConnected(connection)) {
-                    ConfigurationSQLHandler.checkConnection();
+                if (!SQL_Utils.isDbConnected(loadConnection)) {
+                    throw new IllegalStateException("Cannot connect to configuration database");
                 }
 
-                List<SavedFolderInfos> savedFolders = ConfigurationSavedFoldersDao.loadSavedFolderDetails(connection, modelMain);
+                List<SavedFolderInfos> savedFolders = ConfigurationSavedFoldersDao.loadSavedFolderDetails(loadConnection, modelMain);
                 if (savedFolders == null) {
+                    if (Main.getProcessCancelled()) {
+                        cancel();
+                        return false;
+                    }
                     Messages.sprintfError("Unable to load saved folder entries");
                     return false;
                 }

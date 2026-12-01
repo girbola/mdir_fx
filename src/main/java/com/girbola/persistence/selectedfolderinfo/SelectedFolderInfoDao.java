@@ -254,12 +254,20 @@ public class SelectedFolderInfoDao {
 //    }
 
     public static boolean loadSelectedFoldersFromConfigDb(Connection connection, ModelMain modelMain) {
-
-        if (!isDbConnected(connection)) {
-            Messages.sprintf("loadSelectedFoldersFromConfigDb did not connect");
+        try {
+            addSelectedFolders(modelMain, readSelectedFolders(connection));
+            return true;
+        } catch (SQLException e) {
+            Messages.sprintfError("Can't find selectedfolders list: " + e.getMessage());
             return false;
         }
+    }
 
+    public static List<SelectedFolder> readSelectedFolders(Connection connection) throws SQLException {
+        if (!isDbConnected(connection)) {
+            throw new SQLException("Selected folders database is not connected");
+        }
+        List<SelectedFolder> folders = new ArrayList<>();
         String sql = "SELECT " + SELECT_COLUMNS + " FROM " + SQLTableEnums.SELECTEDFOLDERS.getType();
         try (Statement stmt = connection.createStatement();
              ResultSet rs = stmt.executeQuery(sql)) {
@@ -278,25 +286,21 @@ public class SelectedFolderInfoDao {
                     if (driveSerialNumber != null && !driveSerialNumber.isBlank()) {
                         selectedFolder.setDriveSerialNumber(driveSerialNumber);
                     }
-                    Messages.sprintf("loadFolders_list: " + selectedFolder.getFolder());
-
-                    boolean exists = modelMain.getSelectedFolders().getSelectedFolderScanner_obs().stream().anyMatch(sf -> Objects.equals(sf.getFolder(), selectedFolder.getFolder()));
-                    if (!exists) {
-                        modelMain.getSelectedFolders().getSelectedFolderScanner_obs().add(selectedFolder);
-                    } else {
-                        Messages.sprintf("Skipped duplicate selected folder: " + selectedFolder.getFolder());
-                    }
+                    folders.add(selectedFolder);
                 }
+            }
+        }
+        return folders;
+    }
 
+    public static void addSelectedFolders(ModelMain modelMain, List<SelectedFolder> folders) {
+        ObservableList<SelectedFolder> selected = modelMain.getSelectedFolders().getSelectedFolderScanner_obs();
+        for (SelectedFolder folder : folders) {
+            if (selected.stream().noneMatch(existing -> Objects.equals(existing.getFolder(), folder.getFolder()))) {
+                selected.add(folder);
+            } else {
+                Messages.sprintf("Skipped duplicate selected folder: " + folder.getFolder());
             }
-            Messages.sprintf("size of sel obs= " + modelMain.getSelectedFolders().getSelectedFolderScanner_obs().size());
-            for (SelectedFolder self : modelMain.getSelectedFolders().getSelectedFolderScanner_obs()) {
-                Messages.sprintf("selectedFolder: " + self.getFolder() + " isConnected? " + self.isConnected());
-            }
-            return true;
-        } catch (Exception e) {
-            Messages.sprintfError("Can't find selectedfolders list: " + e.getMessage());
-            return false;
         }
     }
 

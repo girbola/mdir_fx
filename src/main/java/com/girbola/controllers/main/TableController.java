@@ -475,7 +475,7 @@ public class TableController {
                 hide_btn.setManaged(true);
                 table.setManaged(true);
 
-                table_rootVBox.setMinSize(Region.USE_COMPUTED_SIZE, Region.USE_COMPUTED_SIZE);
+                table_rootVBox.setMinSize(0, Region.USE_COMPUTED_SIZE);
                 table_rootVBox.setPrefSize(Region.USE_COMPUTED_SIZE, Region.USE_COMPUTED_SIZE);
                 table_rootVBox.setMaxSize(Region.USE_COMPUTED_SIZE, Region.USE_COMPUTED_SIZE);
 
@@ -483,9 +483,9 @@ public class TableController {
                 tableLabelNameHBox.setPrefSize(Region.USE_COMPUTED_SIZE, buttonHideSize);
                 tableLabelNameHBox.setMaxSize(Region.USE_COMPUTED_SIZE, buttonHideSize);
 
-                topMenuButtonFlowPane.setMinSize(420, buttonHideSize);
-                topMenuButtonFlowPane.setPrefSize(420, buttonHideSize);
-                topMenuButtonFlowPane.setMaxSize(420, buttonHideSize);
+                topMenuButtonFlowPane.setMinSize(0, 30);
+                topMenuButtonFlowPane.setPrefSize(420, Region.USE_COMPUTED_SIZE);
+                topMenuButtonFlowPane.setMaxSize(Double.MAX_VALUE, Region.USE_COMPUTED_SIZE);
 
                 buttonsSeparator1.setMinSize(Region.USE_COMPUTED_SIZE, 0);
                 buttonsSeparator1.setPrefSize(4, 17);
@@ -535,7 +535,7 @@ public class TableController {
                 descriptionHBox.setPrefSize(Region.USE_COMPUTED_SIZE, buttonHideSize);
                 descriptionHBox.setMaxSize(Region.USE_COMPUTED_SIZE, buttonHideSize);
 
-                buttons_hbox.setMinSize(Region.USE_COMPUTED_SIZE, Region.USE_COMPUTED_SIZE);
+                buttons_hbox.setMinSize(0, Region.USE_COMPUTED_SIZE);
                 buttons_hbox.setPrefSize(Region.USE_COMPUTED_SIZE, Region.USE_COMPUTED_SIZE);
                 buttons_hbox.setMaxSize(Region.USE_COMPUTED_SIZE, Region.USE_COMPUTED_SIZE);
 

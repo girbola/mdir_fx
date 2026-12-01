@@ -2,7 +2,6 @@
 package com.girbola.controllers.loading;
 
 import com.girbola.Main;
-import com.girbola.concurrency.ConcurrencyUtils;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
 import javafx.animation.Timeline;
@@ -18,7 +17,6 @@ import javafx.scene.shape.Rectangle;
 import javafx.scene.shape.Shape;
 import javafx.util.Duration;
 
-import static com.girbola.concurrency.ConcurrencyUtils.exec;
 import static com.girbola.messages.Messages.sprintf;
 
 
@@ -49,7 +47,6 @@ public class LoadingProcessController {
                 model_loading.getTask().cancel();
             }
         }
-        exec[ConcurrencyUtils.getExecCounter()].shutdownNow();
         // if (model.getTask() != null) {
         // model.getTask().cancel();
         // }

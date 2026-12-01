@@ -18,15 +18,15 @@
 <?import javafx.scene.text.Font?>
 <?import org.kordamp.ikonli.javafx.FontIcon?>
 
-<VBox fx:id="table_Vbox" spacing="1.0" styleClass="table_vbox" xmlns:fx="http://javafx.com/fxml/1" xmlns="http://javafx.com/javafx/26" fx:controller="com.girbola.controllers.main.TableController">
+<VBox fx:id="table_Vbox" minWidth="0.0" spacing="1.0" styleClass="table_vbox" xmlns:fx="http://javafx.com/fxml/1" xmlns="http://javafx.com/javafx/26" fx:controller="com.girbola.controllers.main.TableController">
 	<children>
-      <AnchorPane fx:id="hideablePane" styleClass="hideablePane" VBox.vgrow="ALWAYS">
+      <AnchorPane fx:id="hideablePane" minWidth="0.0" styleClass="hideablePane" VBox.vgrow="ALWAYS">
          <children>
-            <VBox fx:id="table_rootVBox" layoutX="-1.0" layoutY="-1.0" spacing="5.0" AnchorPane.bottomAnchor="-1.0" AnchorPane.leftAnchor="-1.0" AnchorPane.rightAnchor="-1.0" AnchorPane.topAnchor="-1.0">
+            <VBox fx:id="table_rootVBox" layoutX="-1.0" layoutY="-1.0" minWidth="0.0" spacing="5.0" AnchorPane.bottomAnchor="-1.0" AnchorPane.leftAnchor="-1.0" AnchorPane.rightAnchor="-1.0" AnchorPane.topAnchor="-1.0">
                <children>
-            		<HBox fx:id="buttons_hbox" alignment="CENTER_LEFT" fillHeight="false" spacing="1.0" styleClass="topButtons" VBox.vgrow="NEVER">
+                  <HBox fx:id="buttons_hbox" alignment="CENTER_LEFT" fillHeight="false" minWidth="0.0" spacing="1.0" styleClass="topButtons" VBox.vgrow="NEVER">
             			<children>
-                        <FlowPane fx:id="topMenuButtonFlowPane" alignment="CENTER_LEFT" hgap="3.0" maxHeight="30.0" maxWidth="420.0" minHeight="30.0" minWidth="420.0" prefHeight="30.0" prefWidth="420.0" prefWrapLength="0.0" styleClass="flow-pane" vgap="1.0" HBox.hgrow="ALWAYS">
+                        <FlowPane fx:id="topMenuButtonFlowPane" alignment="CENTER_LEFT" hgap="3.0" maxWidth="1.7976931348623157E308" minHeight="30.0" minWidth="0.0" prefWidth="420.0" prefWrapLength="420.0" styleClass="flow-pane" vgap="1.0" HBox.hgrow="ALWAYS">
                            <children>
                               <HBox fx:id="showHideButton_hbox" alignment="CENTER_LEFT">
                                  <children>
@@ -193,7 +193,7 @@
                         </HBox>
             			</children>
             		</HBox>
-            		<TableView fx:id="table" maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" onMouseClicked="#handleMouseClicked" VBox.vgrow="ALWAYS">
+                  <TableView fx:id="table" minWidth="0.0" maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" onMouseClicked="#handleMouseClicked" VBox.vgrow="ALWAYS">
             			<columns>
             				<TableColumn fx:id="connected_col" editable="false" maxWidth="-1.0" minWidth="15.0" prefWidth="-1.0" resizable="false" sortable="false" />
 				<TableColumn fx:id="status_col" editable="false" minWidth="46.0" prefWidth="46.0" text="%status">

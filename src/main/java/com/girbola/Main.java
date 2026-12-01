@@ -22,9 +22,11 @@ import com.girbola.concurrency.ConcurrencyUtils;
 import com.girbola.configuration.Configuration;
 import com.girbola.configuration.ConfigurationSqlConnection;
 import com.girbola.configuration.VLCJDiscovery;
+import com.girbola.controllers.folderscanner.SelectedFolder;
 import com.girbola.controllers.loading.LoadingProcessTask;
 import com.girbola.controllers.main.MainController;
 import com.girbola.controllers.main.ModelMain;
+import com.girbola.controllers.main.SQLTableEnums;
 import com.girbola.controllers.main.loadfileinfostableviews.LoadFileInfosBackToTableViews;
 import com.girbola.controllers.main.sql.ConfigurationSQLHandler;
 import com.girbola.controllers.main.tables.TableUtils;
@@ -35,7 +37,6 @@ import com.girbola.persistence.fileinfo.FileInfoSqlConnectionFactory;
 import com.girbola.sql.SQL_Utils;
 import com.girbola.persistence.selectedfolderinfo.SelectedFolderInfoDao;
 import common.utils.date.SimpleDates;
-
 import java.awt.*;
 import java.io.File;
 import java.io.IOException;
@@ -43,6 +44,8 @@ import java.io.RandomAccessFile;
 import java.nio.channels.FileLock;
 import java.nio.file.Paths;
 import java.sql.Connection;
+import java.sql.ResultSet;
+import java.util.List;
 import java.util.ListResourceBundle;
 import java.util.Locale;
 import java.util.MissingResourceException;
@@ -103,6 +106,8 @@ public class Main extends Application {
     public static final String APP_LICENSE = "GNU GPL v3 or later";
 
     private static final String BUNDLE_PATH = "bundle/lang";
+
+    private record StartupData(Configuration configuration, List<SelectedFolder> selectedFolders) {}
 
     @Override
     public void init() throws Exception {
@@ -276,7 +281,7 @@ public class Main extends Application {
                 primaryStage.getIcons().add(new Image(Objects.requireNonNull(Main.class.getResourceAsStream("/img/mdir_m2_icon.png"))));
 
                 try {
-                    if(Taskbar.isTaskbarSupported()) {
+                    if (Taskbar.isTaskbarSupported()) {
                         Taskbar.getTaskbar().setIconImage(
                                 Toolkit.getDefaultToolkit().getImage(
                                         Main.class.getResource("/img/mdir_m2_icon.png")
@@ -362,80 +367,7 @@ public class Main extends Application {
             }
         };
 
-        mainTask.setOnSucceeded(event -> {
-            //ConfigurationSQLHandler.createConfigurationDatabase();
-//            boolean configurationDatabase = ConfigurationSQLHandler.createConfigurationDatabase();
-//            if (!configurationDatabase) {
-//                Messages.sprintfError("Couldn't create configuration database");
-//                lpt.closeStage();
-//                return;
-//            }
-
-
-            ConfigurationSQLHandler.loadConfiguration(Main.conf);
-
-            SelectedFolderInfoDao.loadSelectedFolders(model_main);
-
-            // Loads save folders from configuration db
-            Connection configurationLoadedFile = ConfigurationSqlConnection.connectToDatabase(conf.getAppDataPath(), conf.getConfiguration_db_fileName());
-
-
-            VLCJDiscovery.initVlc();
-
-            if (SQL_Utils.isDbConnected(configurationLoadedFile)) {
-                Messages.sprintf("Loading workdir content: " + conf.getAppDataPath() + " filename: " + conf.getConfiguration_db_fileName());
-                load_FileInfosBackToTableViews = new LoadFileInfosBackToTableViews(
-                        model_main, configurationLoadedFile, lpt);
-                load_FileInfosBackToTableViews.valueProperty().addListener((obs, oldVal, newVal) -> {
-                    if (newVal != null) {
-                        boolean result = newVal;
-                        if (!result) {
-                            Messages.warningText("Can't load previous session!");
-                            Platform.runLater(() -> {
-                                lpt.closeStage();
-                            });
-                        }
-
-                        // Use the result value here
-                    }
-                });
-                load_FileInfosBackToTableViews.setOnSucceeded(event1 -> {
-                    Messages.sprintf("load_FileInfosBackToTableViews succeeded");
-                    Platform.runLater(() -> {
-                        lpt.closeStage();
-                    });
-                    model_main.tables().registerTableViewObsListener();
-                    primaryStage.setOnCloseRequest(model_main.exitProgram);
-
-                    TableUtils.refreshAllTableContent(model_main.tables());
-
-                    Messages.sprintf("load_FileInfosBackToTableViews succeeded: " + Paths.get(conf.getWorkDir()));
-
-                    model_main.getMonitorExternalDriveConnectivity().restart();
-                    //stageControl.setStageBoundarys();
-                    autoResizeColumns(model_main.tables().getSorted_table(), 10d);
-                    autoResizeColumns(model_main.tables().getSorted_table(), 10d);
-                    autoResizeColumns(model_main.tables().getSortIt_table(), 10d);
-                    autoResizeColumns(model_main.tables().getSortIt_table(), 10d);
-                });
-
-                load_FileInfosBackToTableViews.setOnCancelled(event12 -> {
-                    Messages.sprintfError(("load_FileInfosBackToTableViews cancelled"));
-                    primaryStage.setOnCloseRequest(event14 -> model_main.exitProgram_NOSAVE());
-                    Platform.runLater(() -> lpt.closeStage());
-                });
-                load_FileInfosBackToTableViews.setOnFailed(event13 -> {
-                    Messages.sprintfError("load_FileInfosBackToTableViews failed");
-                    primaryStage.setOnCloseRequest(event131 -> model_main.exitProgram_NOSAVE());
-                    Platform.runLater(() -> lpt.closeStage());
-                });
-
-                load_FileInfosBackToTableViews.start();
-            } else {
-                Messages.sprintfError("11111 Couldn't connect to database");
-                lpt.closeStage();
-            }
-        });
+        mainTask.setOnSucceeded(event -> startConfigurationLoad(primaryStage));
 // Modify the mainTask.setOnFailed handler
         mainTask.setOnFailed(event -> {
             Messages.sprintfError("Main Task failed!!!");
@@ -482,9 +414,101 @@ public class Main extends Application {
         } else {
             Messages.sprintfError("Your OS: " + Misc.getCurrentOs() + " is not supported yet" + "\n\n" + "Please visit our homepage: " + HTMLClass.programHomePage);
         }
-
     }
 
+    private void startConfigurationLoad(Stage primaryStage) {
+        Task<StartupData> task = new Task<>() {
+            @Override
+            protected StartupData call() throws Exception {
+                updateMessage("Loading configuration...");
+                Configuration loaded = new Configuration();
+                if (!ConfigurationSQLHandler.loadConfiguration(loaded)) {
+                    throw new IllegalStateException("Could not load configuration");
+                }
+
+                List<SelectedFolder> selectedFolders;
+                try (Connection connection = ConfigurationSqlConnection.connectToDatabase(
+                        conf.getAppDataPath(), conf.getConfiguration_db_fileName())) {
+                    if (!SQL_Utils.isDbConnected(connection)) {
+                        throw new IllegalStateException("Could not connect to configuration database");
+                    }
+                    boolean hasSelectedFolders;
+                    try (ResultSet tables = connection.getMetaData().getTables(
+                            null, null, SQLTableEnums.SELECTEDFOLDERS.getType(), new String[]{"TABLE"})) {
+                        hasSelectedFolders = tables.next();
+                    }
+                    if (hasSelectedFolders) {
+                        selectedFolders = SelectedFolderInfoDao.readSelectedFolders(connection);
+                    } else {
+                        Messages.sprintf("No selected folders table found");
+                        selectedFolders = List.of();
+                    }
+                }
+
+                updateMessage("Discovering VLC...");
+                VLCJDiscovery.initVlc(loaded);
+                return new StartupData(loaded, selectedFolders);
+            }
+        };
+        task.setOnSucceeded(event -> {
+            StartupData data = task.getValue();
+            conf.applyPersistedSettings(data.configuration());
+            SelectedFolderInfoDao.addSelectedFolders(model_main, data.selectedFolders());
+            startSavedDataLoad(primaryStage);
+        });
+        task.setOnFailed(event -> {
+            logger.error("Configuration loading failed", task.getException());
+            Messages.sprintfError("Configuration loading failed: " + task.getException());
+            primaryStage.setOnCloseRequest(e -> model_main.exitProgram_NOSAVE());
+            lpt.closeStage();
+        });
+        task.setOnCancelled(event -> {
+            Messages.sprintfError("Configuration loading was cancelled");
+            primaryStage.setOnCloseRequest(e -> model_main.exitProgram_NOSAVE());
+            lpt.closeStage();
+        });
+        lpt.setTask(task);
+        Thread thread = new Thread(task, "configuration-loader");
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    private void startSavedDataLoad(Stage primaryStage) {
+        Messages.sprintf("Loading workdir content: " + conf.getAppDataPath()
+                + " filename: " + conf.getConfiguration_db_fileName());
+        load_FileInfosBackToTableViews = new LoadFileInfosBackToTableViews(model_main, lpt);
+        load_FileInfosBackToTableViews.setOnSucceeded(event -> {
+            if (!Boolean.TRUE.equals(load_FileInfosBackToTableViews.getValue())) {
+                Messages.warningText("Can't load previous session!");
+                primaryStage.setOnCloseRequest(e -> model_main.exitProgram_NOSAVE());
+                lpt.closeStage();
+                return;
+            }
+            Messages.sprintf("LoadFileInfosBackToTableViews succeeded");
+            lpt.closeStage();
+            model_main.tables().registerTableViewObsListener();
+            primaryStage.setOnCloseRequest(model_main.exitProgram);
+            TableUtils.refreshAllTableContent(model_main.tables());
+            Messages.sprintf("LoadFileInfosBackToTableViews succeeded: " + Paths.get(conf.getWorkDir()));
+            model_main.getMonitorExternalDriveConnectivity().restart();
+            autoResizeColumns(model_main.tables().getSorted_table(), 10d);
+            autoResizeColumns(model_main.tables().getSortIt_table(), 10d);
+            autoResizeColumns(model_main.tables().getAsItIs_table(), 10d);
+
+        });
+        load_FileInfosBackToTableViews.setOnCancelled(event -> {
+            Messages.sprintfError("LoadFileInfosBackToTableViews cancelled");
+            primaryStage.setOnCloseRequest(e -> model_main.exitProgram_NOSAVE());
+            lpt.closeStage();
+        });
+        load_FileInfosBackToTableViews.setOnFailed(event -> {
+            logger.error("LoadFileInfosBackToTableViews failed", load_FileInfosBackToTableViews.getException());
+            Messages.sprintfError("LoadFileInfosBackToTableViews failed: " + load_FileInfosBackToTableViews.getException());
+            primaryStage.setOnCloseRequest(e -> model_main.exitProgram_NOSAVE());
+            lpt.closeStage();
+        });
+        load_FileInfosBackToTableViews.start();
+    }
 
     public static boolean getProcessCancelled() {
         return processCancelled.get();
