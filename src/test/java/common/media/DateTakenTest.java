@@ -2,6 +2,7 @@ package common.media;
 
 import com.drew.metadata.Directory;
 import com.drew.metadata.Metadata;
+import com.drew.metadata.exif.ExifIFD0Directory;
 import com.drew.metadata.exif.ExifSubIFDDirectory;
 import com.drew.metadata.mov.QuickTimeDirectory;
 import com.drew.metadata.mp4.media.Mp4VideoDirectory;
@@ -108,6 +109,46 @@ public class DateTakenTest {
     }
 
     @Test
+    public void returnsExifDigitizedDateWhenOriginalDateIsMissingForImagePath() {
+        Metadata metadata = new Metadata();
+        ExifSubIFDDirectory exifDirectory = new ExifSubIFDDirectory();
+        Date expectedDate = new Date(1700000009000L);
+        exifDirectory.setDate(ExifSubIFDDirectory.TAG_DATETIME_DIGITIZED, expectedDate);
+        metadata.addDirectory(exifDirectory);
+
+        long actualDate = DateTaken.getMetaDataCreationDate(metadata, Paths.get("image.jpg"));
+
+        assertEquals(expectedDate.getTime(), actualDate);
+    }
+
+    @Test
+    public void returnsIfd0DateWhenSubIfdDatesAreMissingForImagePath() {
+        Metadata metadata = new Metadata();
+        ExifIFD0Directory ifd0Directory = new ExifIFD0Directory();
+        Date expectedDate = new Date(1700000010000L);
+        ifd0Directory.setDate(ExifIFD0Directory.TAG_DATETIME, expectedDate);
+        metadata.addDirectory(ifd0Directory);
+
+        long actualDate = DateTaken.getMetaDataCreationDate(metadata, Paths.get("image.jpg"));
+
+        assertEquals(expectedDate.getTime(), actualDate);
+    }
+
+    @Test
+    public void returnsZeroWhenMetadataIsNull() {
+        long actualDate = DateTaken.getMetaDataCreationDate(null, Paths.get("image.jpg"));
+
+        assertEquals(0L, actualDate);
+    }
+
+    @Test
+    public void returnsZeroWhenPathIsNull() {
+        long actualDate = DateTaken.getMetaDataCreationDate(new Metadata(), null);
+
+        assertEquals(0L, actualDate);
+    }
+
+    @Test
     public void returnsPositiveDateForRealImageMetadata() {
         Path path = Paths.get("src", "test", "resources", "in", "20220413_160023.jpg");
         Metadata metadata = DateTaken.readMetaData(path);
@@ -133,10 +174,11 @@ public class DateTakenTest {
 
     @Test
     public void returnsPositiveDateForRealImageMetadataHeic() {
-        Path path = Paths.get("src", "test", "resources", "test-material", "IMG_5436.HEIC");
+        Path path = Paths.get("src", "test", "resources", "test-material", "IMG_7002.HEIC");
         Metadata metadata = DateTaken.readMetaData(path);
 
         long actualDate = DateTaken.getMetaDataCreationDate(metadata, path);
+        System.out.println("Actual date: " + actualDate);
 
         assertTrue(actualDate > 0L);
     }

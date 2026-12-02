@@ -118,9 +118,7 @@ class ButtonStylesTest {
         FutureTask<Void> task = new FutureTask<>(() -> {
             for (String theme : new String[]{"dark", "light"}) {
                 for (String stylesheet : new String[]{"buttons.css", "mainStyle.css", "dateFixer.css",
-                        "dialogs.css", "folderChooser.css", "imageViewer.css", "newViewFoldersWindowStyle.css",
-                        "option_pane.css", "operateFiles.css", "videoPlayerStyle.css", "viewignoredlist.css",
-                        "vlcPlayer.css"}) {
+                        "dialogs.css", "vlcPlayer.css"}) {
                     Button button = new Button("Test");
                     HBox root = new HBox(button);
                     Scene scene = new Scene(root);

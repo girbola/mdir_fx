@@ -138,7 +138,7 @@ public class DisconnectedDrivesDialog extends Dialog<ButtonType> {
             dialogPane.getStylesheets().add(mainStyleUrl.toExternalForm());
         }
 
-        URL dialogsStyleUrl = Main.class.getResource(Main.conf.getThemePath() + MDir_Stylesheets_Constants.DIALOGSSTYLE.getType());
+        URL dialogsStyleUrl = Main.class.getResource(Main.conf.getThemePath() + MDir_Stylesheets_Constants.DIALOGS.getType());
         if (dialogsStyleUrl != null) {
             dialogPane.getStylesheets().add(dialogsStyleUrl.toExternalForm());
         }

@@ -57,7 +57,7 @@ public class Messages {
             dialogPane.getStylesheets().add(mainStyleUrl.toExternalForm());
         }
 
-        URL dialogsStyleUrl = Main.class.getResource(Main.conf.getThemePath() + MDir_Stylesheets_Constants.DIALOGSSTYLE.getType());
+        URL dialogsStyleUrl = Main.class.getResource(Main.conf.getThemePath() + MDir_Stylesheets_Constants.DIALOGS.getType());
         if (dialogsStyleUrl != null) {
             dialogPane.getStylesheets().add(dialogsStyleUrl.toExternalForm());
         }
@@ -335,7 +335,7 @@ public class Messages {
         if (mainStyleUrl != null) {
             dialogPane.getStylesheets().add(mainStyleUrl.toExternalForm());
         }
-        URL dialogsStyleUrl = Main.class.getResource(conf.getThemePath() + MDir_Stylesheets_Constants.DIALOGSSTYLE.getType());
+        URL dialogsStyleUrl = Main.class.getResource(conf.getThemePath() + MDir_Stylesheets_Constants.DIALOGS.getType());
         if (dialogsStyleUrl != null) {
             dialogPane.getStylesheets().add(dialogsStyleUrl.toExternalForm());
         }

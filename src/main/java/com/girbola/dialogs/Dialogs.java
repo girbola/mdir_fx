@@ -50,7 +50,7 @@ public class Dialogs {
 
         dialogPane.getStylesheets().add(Main.class.getResource(Main.conf.getThemePath() + MDir_Stylesheets_Constants.PALETTE.getType()).toExternalForm());
         dialogPane.getStylesheets().add(Main.class.getResource(Main.conf.getThemePath() + MDir_Stylesheets_Constants.MAINSTYLE.getType()).toExternalForm());
-        dialogPane.getStylesheets().add(Main.class.getResource(Main.conf.getThemePath() + MDir_Stylesheets_Constants.DIALOGSSTYLE.getType()).toExternalForm());
+		dialogPane.getStylesheets().add(Main.class.getResource(Main.conf.getThemePath() + MDir_Stylesheets_Constants.DIALOGS.getType()).toExternalForm());
 
 		// dialogPane.getStyleClass().add("dialogPane");
 		dialogPane.setContentText(contentText);
@@ -70,7 +70,7 @@ public class Dialogs {
 		Messages.sprintf("width: " + dialog.getWidth());
         dialogPane.getStylesheets().add(Main.class.getResource(Main.conf.getThemePath() + MDir_Stylesheets_Constants.PALETTE.getType()).toExternalForm());
         dialogPane.getStylesheets().add(Main.class.getResource(Main.conf.getThemePath() + MDir_Stylesheets_Constants.MAINSTYLE.getType()).toExternalForm());
-        dialogPane.getStylesheets().add(Main.class.getResource(Main.conf.getThemePath() + MDir_Stylesheets_Constants.DIALOGSSTYLE.getType()).toExternalForm());
+		dialogPane.getStylesheets().add(Main.class.getResource(Main.conf.getThemePath() + MDir_Stylesheets_Constants.DIALOGS.getType()).toExternalForm());
 
         dialog.setDialogPane(dialogPane);
 		// dialogPane.getStyleClass().add("dialogPane");

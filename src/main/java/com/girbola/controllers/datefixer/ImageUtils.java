@@ -101,8 +101,8 @@ public class ImageUtils {
 				root = loader.load();
 				VLCPlayerController vlcPlayerController = (VLCPlayerController) loader.getController();
 				Scene scene = new Scene(root);
-				scene.getStylesheets()
-						.add(Main.class.getResource(conf.getThemePath() + MDir_Stylesheets_Constants.VLCPLAYER.getType()).toExternalForm());
+                scene.getStylesheets().add(Main.class.getResource(conf.getThemePath() + MDir_Stylesheets_Constants.PALETTE.getType()).toExternalForm());
+				scene.getStylesheets().add(Main.class.getResource(conf.getThemePath() + MDir_Stylesheets_Constants.MAINSTYLE.getType()).toExternalForm());
 
 				Stage stage = new Stage();
 

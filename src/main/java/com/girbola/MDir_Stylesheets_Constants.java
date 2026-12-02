@@ -4,19 +4,12 @@ package com.girbola;
  */
 public enum MDir_Stylesheets_Constants {
 
-	//======== Styling css file names=================
+	//======== Styling CSS file names=================
 	DATEFIXER("dateFixer.css"),
 	DIALOGS("dialogs.css"),
-	DIALOGSSTYLE("dialogsStyle.css"),
     MAINSTYLE("mainStyle.css"),
-//	IMAGEVIEWER("imageViewer.css"),
-
-//	MODENA("modena/modena.css"),
-//	OPTIONPANE( "option_pane.css"),
-	PALETTE("palette.css"),
-	VLCPLAYER("vlcPlayer.css");
-
-	//======== Styling css file names============ ENDS
+	PALETTE("palette.css");
+	//======== Styling CSS file names============ ENDS
 	
 	MDir_Stylesheets_Constants(String type) {
 		this.type = type;

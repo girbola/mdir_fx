@@ -102,7 +102,6 @@ module com.girbola {
     // Controllers
     opens com.girbola.controllers.closerlook to javafx.fxml;
     opens com.girbola.controllers.conflicttableview to javafx.fxml;
-    opens com.girbola.controllers.copyfiles to javafx.fxml;
     opens com.girbola.controllers.datefixer to javafx.fxml;
     opens com.girbola.controllers.datefixer.table to javafx.fxml;
     opens com.girbola.controllers.datefixer.tasks to javafx.fxml;

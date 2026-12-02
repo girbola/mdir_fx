@@ -14,16 +14,13 @@ import com.drew.metadata.mov.QuickTimeDirectory;
 import com.drew.metadata.mp4.media.Mp4VideoDirectory;
 import com.girbola.fileinfo.FileInfo;
 import com.girbola.messages.Messages;
-import common.utils.FileNameParseUtils;
 import common.utils.FileUtils;
-
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Date;
 
-import static com.girbola.messages.Messages.sprintf;
 import static com.girbola.utils.FileInfoUtils.calculateFileSHA256;
 import static com.girbola.utils.FileInfoUtils.getImageThumb_Offset_Length;
 
