@@ -227,7 +227,8 @@ public class DateFixPopulate extends Task<ObservableList<Node>> {
                         Messages.sprintf("DateFixPopulate Clickcount were 2 - Viewing image");
                         List<FileInfo> list = getFileList(tilePane.getChildren());
                         if (Files.exists(Paths.get(fileInfo.getOrgPath()))) {
-                            ImageUtils.view(list, fileInfo, Main.sceneManager.getScene_dateFixer().getWindow());
+                            ImageUtils.view(list, fileInfo, Main.sceneManager.getScene_dateFixer().getWindow(),
+                                    model_dateFix.getCurrentFolderPath().resolve(conf.getMdir_db_fileName()));
                         } else {
                             Messages.errorSmth(ERROR, bundle.getString("imageNotExists") + " " + fileInfo.getOrgPath(), null, getLineNumber(), true);
                         }

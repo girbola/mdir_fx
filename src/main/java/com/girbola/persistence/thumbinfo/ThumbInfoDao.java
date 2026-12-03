@@ -34,9 +34,14 @@ public class ThumbInfoDao {
             + " image_1  BLOB NULL,"
             + " image_2 BLOB NULL,"
             + " image_3  BLOB NULL,"
-            + " image_4  BLOB NULL)";
+            + " image_4  BLOB NULL,"
+            + " bigthumbnail BLOB NULL,"
+            + " bigthumbnail_size INTEGER,"
+            + " bigthumbnail_modified TEXT,"
+            + " bigthumbnail_filekey TEXT,"
+            + " bigthumbnail_version INTEGER)";
     final static String thumbInfoInsert =
-            "INSERT OR REPLACE INTO " +
+            "INSERT INTO " +
                     SQLTableEnums.THUMBINFO.getType() +
                     " ('id'," +
                     "'filepath', " +
@@ -49,7 +54,83 @@ public class ThumbInfoDao {
                     "'image_1', " +
                     "'image_2', " +
                     "'image_3', " +
-                    "'image_4') VALUES(?,?,?,?,?,?,?,?,?,?,?,?)";
+                    "'image_4') VALUES(?,?,?,?,?,?,?,?,?,?,?,?) " +
+                    "ON CONFLICT DO UPDATE SET " +
+                    "id=excluded.id, filepath=excluded.filepath, thumb_width=excluded.thumb_width, " +
+                    "thumb_height=excluded.thumb_height, thumb_fast_width=excluded.thumb_fast_width, " +
+                    "thumb_fast_height=excluded.thumb_fast_height, orientation=excluded.orientation, " +
+                    "image_0=excluded.image_0, image_1=excluded.image_1, image_2=excluded.image_2, " +
+                    "image_3=excluded.image_3, image_4=excluded.image_4, " +
+                    "bigthumbnail=CASE WHEN filepath=excluded.filepath THEN bigthumbnail ELSE NULL END, " +
+                    "bigthumbnail_size=CASE WHEN filepath=excluded.filepath THEN bigthumbnail_size ELSE NULL END, " +
+                    "bigthumbnail_modified=CASE WHEN filepath=excluded.filepath THEN bigthumbnail_modified ELSE NULL END, " +
+                    "bigthumbnail_filekey=CASE WHEN filepath=excluded.filepath THEN bigthumbnail_filekey ELSE NULL END, " +
+                    "bigthumbnail_version=CASE WHEN filepath=excluded.filepath THEN bigthumbnail_version ELSE NULL END";
+
+    private static final int BIG_THUMBNAIL_VERSION = 1;
+
+    public static synchronized void prepareBigThumbnailCache(Connection connection) throws SQLException {
+        try (Statement statement = connection.createStatement()) {
+            statement.execute(createThumbnailTable);
+        }
+        ensureColumn(connection, "bigthumbnail", "BLOB");
+        ensureColumn(connection, "bigthumbnail_size", "INTEGER");
+        ensureColumn(connection, "bigthumbnail_modified", "TEXT");
+        ensureColumn(connection, "bigthumbnail_filekey", "TEXT");
+        ensureColumn(connection, "bigthumbnail_version", "INTEGER");
+    }
+
+    private static void ensureColumn(Connection connection, String name, String type) throws SQLException {
+        try (Statement statement = connection.createStatement();
+             ResultSet columns = statement.executeQuery("PRAGMA table_info(" + SQLTableEnums.THUMBINFO.getType() + ")")) {
+            while (columns.next()) {
+                if (name.equalsIgnoreCase(columns.getString("name"))) {
+                    return;
+                }
+            }
+        }
+        try (Statement statement = connection.createStatement()) {
+            statement.execute("ALTER TABLE " + SQLTableEnums.THUMBINFO.getType() + " ADD COLUMN " + name + " " + type);
+        }
+    }
+
+    public static byte[] loadBigThumbnail(Connection connection, String path, long size, String modified, String fileKey)
+            throws SQLException {
+        String sql = "SELECT bigthumbnail FROM " + SQLTableEnums.THUMBINFO.getType()
+                + " WHERE filepath = ? AND bigthumbnail_size = ? AND bigthumbnail_modified = ? AND bigthumbnail_filekey IS ?"
+                + " AND bigthumbnail_version = ?";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, path);
+            statement.setLong(2, size);
+            statement.setString(3, modified);
+            statement.setString(4, fileKey);
+            statement.setInt(5, BIG_THUMBNAIL_VERSION);
+            try (ResultSet result = statement.executeQuery()) {
+                return result.next() ? result.getBytes(1) : null;
+            }
+        }
+    }
+
+    public static void saveBigThumbnail(Connection connection, int id, String path, long size,
+                                        String modified, String fileKey, byte[] image) throws SQLException {
+        String sql = "INSERT INTO " + SQLTableEnums.THUMBINFO.getType()
+                + " (id, filepath, bigthumbnail, bigthumbnail_size, bigthumbnail_modified, bigthumbnail_filekey, bigthumbnail_version) VALUES (?, ?, ?, ?, ?, ?, ?) "
+                + "ON CONFLICT(filepath) DO UPDATE SET bigthumbnail=excluded.bigthumbnail, "
+                + "bigthumbnail_size=excluded.bigthumbnail_size, bigthumbnail_modified=excluded.bigthumbnail_modified, "
+                + "bigthumbnail_filekey=excluded.bigthumbnail_filekey, bigthumbnail_version=excluded.bigthumbnail_version";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, id);
+            statement.setString(2, path);
+            statement.setBytes(3, image);
+            statement.setLong(4, size);
+            statement.setString(5, modified);
+            statement.setString(6, fileKey);
+            statement.setInt(7, BIG_THUMBNAIL_VERSION);
+            if (statement.executeUpdate() != 1) {
+                throw new SQLException("RAW preview cache write did not update a row for " + path);
+            }
+        }
+    }
 
     private static boolean addToThumbInfoDB(Connection connection, PreparedStatement pstmt, ThumbInfo thumbInfo) {
         try {
@@ -95,7 +176,7 @@ public class ThumbInfoDao {
             Statement stmt = connection.createStatement();
             connection.setAutoCommit(false);
 
-            stmt.execute(createThumbnailTable);
+            prepareBigThumbnailCache(connection);
             connection.commit();
 
             stmt.close();

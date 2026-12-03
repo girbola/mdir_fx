@@ -8,13 +8,28 @@ import javax.imageio.ImageIO;
 import javax.imageio.ImageWriter;
 import javax.imageio.stream.ImageOutputStream;
 import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.RandomAccessFile;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class RawImagePreviewTest {
+    @Test
+    void usesKnownThumbnailOffsetBeforeReadingRawMetadata(@TempDir Path directory) throws IOException {
+        ByteArrayOutputStream jpeg = new ByteArrayOutputStream();
+        assertTrue(ImageIO.write(new BufferedImage(73, 51, BufferedImage.TYPE_INT_RGB), "jpg", jpeg));
+        Path raw = directory.resolve("camera.dng");
+        byte[] content = new byte[8 + jpeg.size()];
+        System.arraycopy(jpeg.toByteArray(), 0, content, 8, jpeg.size());
+        Files.write(raw, content);
+        BufferedImage image = new RawImagePreview().read(raw, 8, jpeg.size());
+        assertEquals(73, image.getWidth());
+        assertEquals(51, image.getHeight());
+    }
+
     @Test
     void readsColourDngPreviewWithoutStoredThumbnailOffsets() throws IOException {
         BufferedImage image = new RawImagePreview().read(
@@ -25,12 +40,25 @@ class RawImagePreviewTest {
     }
 
     @Test
-    void selectsColourPreviewRatherThanCr2SensorData() throws IOException {
+    void selectsFullSizeCr2JpegInsteadOfKnownSmallThumbnail() throws IOException {
         BufferedImage image = new RawImagePreview().read(
-                Path.of("src", "test", "resources", "test-material", "IMG_4312.CR2"));
-        assertEquals(604, image.getWidth());
-        assertEquals(396, image.getHeight());
+                Path.of("src", "test", "resources", "test-material", "IMG_4312.CR2"), 46344, 7290);
+        assertEquals(4752, image.getWidth());
+        assertEquals(3168, image.getHeight());
         assertTrue(image.getColorModel().getNumColorComponents() >= 3);
+    }
+
+    @Test
+    void fallsBackToSmallThumbnailWhenCr2PreviewIsDamaged(@TempDir Path directory) throws IOException {
+        Path source = Path.of("src", "test", "resources", "test-material", "IMG_4312.CR2");
+        Path damaged = Files.copy(source, directory.resolve("damaged.CR2"));
+        try (RandomAccessFile file = new RandomAccessFile(damaged.toFile(), "rw")) {
+            file.seek(53636);
+            file.write(new byte[]{0, 0, 0});
+        }
+        BufferedImage image = new RawImagePreview().read(damaged, 46344, 7290);
+        assertEquals(160, image.getWidth());
+        assertEquals(120, image.getHeight());
     }
 
     @Test

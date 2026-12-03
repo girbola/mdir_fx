@@ -6,6 +6,7 @@ import com.girbola.controllers.datefixer.DateFixPopulate;
 import com.girbola.fileinfo.FileInfo;
 import com.girbola.messages.Messages;
 import com.girbola.misc.Misc;
+import com.girbola.persistence.thumbinfo.RawPreviewCache;
 import com.girbola.rotate.Rotate;
 import common.utils.FileUtils;
 import common.utils.ImageHeic;
@@ -65,8 +66,9 @@ public class ImageViewerController {
 	private Image pendingImage;
 	private Task<BufferedImage> pendingHeic;
 	private ImageHeic heicDecoder;
-	private Task<BufferedImage> pendingRaw;
+	private Task<RawPreviewCache.Preview> pendingRaw;
 	private RawImagePreview rawDecoder;
+	private Path thumbnailDatabase;
 
 	private final int zoomPos_x = 64;
 	private double zoomPos_y = 64;
@@ -277,11 +279,13 @@ public class ImageViewerController {
 
 	private void loadRaw(FileInfo fileInfo, Path path, long version) {
 		RawImagePreview decoder = new RawImagePreview();
+		RawPreviewCache cache = new RawPreviewCache(thumbnailDatabase);
 		rawDecoder = decoder;
-		Task<BufferedImage> task = new Task<>() {
+		Task<RawPreviewCache.Preview> task = new Task<>() {
 			@Override
-			protected BufferedImage call() throws IOException {
-				return decoder.read(path);
+			protected RawPreviewCache.Preview call() throws IOException {
+				return cache.load(path, fileInfo.getOrgPath(), decoder,
+						fileInfo.getThumb_offset(), fileInfo.getThumb_length());
 			}
 		};
 		pendingRaw = task;
@@ -289,7 +293,14 @@ public class ImageViewerController {
 			if (version == loadVersion) {
 				pendingRaw = null;
 				rawDecoder = null;
-				finishImageLoad(fileInfo, SwingFXUtils.toFXImage(task.getValue(), null), version);
+				RawPreviewCache.Preview preview = task.getValue();
+				finishImageLoad(fileInfo, SwingFXUtils.toFXImage(preview.image(), null), version);
+				if (!preview.cached() && thumbnailDatabase != null) {
+					Thread cacheWriter = new Thread(() -> cache.save(path, fileInfo.getOrgPath(),
+							fileInfo.getFileInfo_id(), preview), "raw-preview-cache-writer");
+					cacheWriter.setDaemon(true);
+					cacheWriter.start();
+				}
 			}
 		});
 		task.setOnFailed(event -> {
@@ -374,10 +385,15 @@ public class ImageViewerController {
 	}
 
 	public void init(List<FileInfo> fileInfoList, FileInfo currentFileInfo, Scene scene, Stage stage) {
+		init(fileInfoList, currentFileInfo, scene, stage, null);
+	}
+
+	public void init(List<FileInfo> fileInfoList, FileInfo currentFileInfo, Scene scene, Stage stage, Path thumbnailDatabase) {
 		this.fileInfoList = fileInfoList;
 		this.currentFileInfo = currentFileInfo;
 		this.scene = scene;
 		this.stage = stage;
+		this.thumbnailDatabase = thumbnailDatabase;
 		if (fileInfoList == null || fileInfoList.size() <= 1) {
 			view_next.setVisible(false);
 			view_prev.setVisible(false);

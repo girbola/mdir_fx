@@ -55,6 +55,10 @@ Third-party dependency licenses are tracked in `THIRD_PARTY_LICENSES.md`.
 The image viewer decodes HEIC with the FFmpeg executable supplied by JavaCV's
 native preset; a separate FFmpeg installation is not required. RAW previews
 use a decodable embedded colour image, so files without one cannot be previewed.
+The viewer tries an embedded JPEG first and stores loaded RAW previews in the
+folder's thumbnail database. Cached previews are refreshed when the source changes.
+For CR2 files, it first attempts to load the full-size embedded JPEG before
+falling back to the smaller thumbnail.
 ## Development Status
 
 MDir_FX is still under active development and should be considered experimental.

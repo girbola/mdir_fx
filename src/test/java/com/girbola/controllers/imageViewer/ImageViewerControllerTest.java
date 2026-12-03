@@ -17,6 +17,9 @@ import org.junit.jupiter.api.io.TempDir;
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.nio.file.Path;
+import java.sql.DriverManager;
+import java.sql.ResultSet;
+import java.sql.Statement;
 import java.util.List;
 import java.util.ResourceBundle;
 import java.util.concurrent.Callable;
@@ -157,6 +160,29 @@ class ImageViewerControllerTest {
     }
 
     @Test
+    void opensFullSizeCr2Preview() throws Exception {
+        FileInfo raw = image(Path.of("src", "test", "resources", "test-material", "IMG_4312.CR2"));
+        raw.setImage(false);
+        raw.setRaw(true);
+        raw.setThumb_offset(46344);
+        raw.setThumb_length(7290);
+        Fixture fixture = onFx(() -> new Fixture(List.of(raw), raw));
+        try {
+            awaitImage(fixture, 4752);
+            onFx(() -> {
+                assertEquals(3168, fixture.image.getImage().getHeight());
+                assertFalse(fixture.error.isVisible());
+                return null;
+            });
+        } finally {
+            onFx(() -> {
+                fixture.close();
+                return null;
+            });
+        }
+    }
+
+    @Test
     void reportsInvalidRawFile(@TempDir Path directory) throws Exception {
         FileInfo raw = image(directory.resolve("missing.dng"));
         raw.setImage(false);
@@ -173,6 +199,49 @@ class ImageViewerControllerTest {
                 assertNull(fixture.image.getImage());
                 return null;
             });
+        } finally {
+            onFx(() -> {
+                fixture.close();
+                return null;
+            });
+        }
+    }
+
+    @Test
+    void persistsRawPreviewInViewerDatabase(@TempDir Path directory) throws Exception {
+        Path database = directory.resolve("thumbs.sqlite");
+        try (var connection = DriverManager.getConnection("jdbc:sqlite:" + database)) {
+            assertNotNull(connection);
+        }
+        Path raw = directory.resolve("photo.dng");
+        ImageIO.write(new BufferedImage(600, 300, BufferedImage.TYPE_INT_RGB), "png", raw.toFile());
+        FileInfo file = image(raw);
+        file.setRaw(true);
+        file.setImage(false);
+        file.setFileInfo_id(42);
+        Fixture fixture = onFx(() -> new Fixture(List.of(file), file, database));
+        try {
+            awaitImage(fixture, 600);
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(20);
+            boolean stored = false;
+            while (!stored && System.nanoTime() < deadline) {
+                try (var connection = DriverManager.getConnection("jdbc:sqlite:" + database);
+                     Statement statement = connection.createStatement();
+                     ResultSet tables = statement.executeQuery(
+                             "SELECT 1 FROM sqlite_master WHERE type='table' AND name='thumbinfo'")) {
+                    if (tables.next()) {
+                        try (Statement query = connection.createStatement();
+                             ResultSet result = query.executeQuery(
+                                     "SELECT length(bigthumbnail) FROM thumbinfo WHERE id=42")) {
+                            stored = result.next() && result.getInt(1) > 0;
+                        }
+                    }
+                }
+                if (!stored) {
+                    Thread.sleep(25);
+                }
+            }
+            assertTrue(stored, "Viewer did not persist its RAW preview");
         } finally {
             onFx(() -> {
                 fixture.close();
@@ -216,6 +285,10 @@ class ImageViewerControllerTest {
         final ResourceBundle previousBundle = Main.bundle;
 
         Fixture(List<FileInfo> files, FileInfo current) throws Exception {
+            this(files, current, null);
+        }
+
+        Fixture(List<FileInfo> files, FileInfo current, Path database) throws Exception {
             Main.bundle = ResourceBundle.getBundle("bundle.lang");
             FXMLLoader loader = new FXMLLoader(Main.class.getResource("fxml/imageView/ImageViewer.fxml"), Main.bundle);
             Parent root = loader.load();
@@ -226,7 +299,7 @@ class ImageViewerControllerTest {
             previous = (Button) loader.getNamespace().get("view_prev");
             Scene scene = new Scene(root);
             stage.setScene(scene);
-            controller.init(files, current, scene, stage);
+            controller.init(files, current, scene, stage, database);
         }
 
         void close() {

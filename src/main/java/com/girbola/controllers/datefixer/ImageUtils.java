@@ -65,7 +65,7 @@ public class ImageUtils {
 		}
 
 	}*/
-	public static void view(List<FileInfo> fileInfoList, FileInfo fileInfo, Window window) {
+	public static void view(List<FileInfo> fileInfoList, FileInfo fileInfo, Window window, Path thumbnailDatabase) {
 
 		ImageViewerController imageViewerController = null;
 		Parent parent = null;
@@ -84,7 +84,7 @@ public class ImageUtils {
 			stage.initStyle(StageStyle.TRANSPARENT);
 			stage.setScene(scene);
 			stage.initOwner(window);
-			imageViewerController.init(fileInfoList, fileInfo, scene, stage);
+			imageViewerController.init(fileInfoList, fileInfo, scene, stage, thumbnailDatabase);
 
 			stage.show();
 		} catch (IOException e) {
