@@ -207,7 +207,7 @@ public class DateFixPopulate extends Task<ObservableList<Node>> {
         frame.setOnMouseClicked(new EventHandler<MouseEvent>() {
             @Override
             public void handle(MouseEvent event) {
-                Messages.sprintf("Mouse button pressed");
+                Messages.sprintf("setSelectedImageRoutine Mouse button pressed");
                 if (event.getButton().equals(MouseButton.PRIMARY)) {
                     if (event.getClickCount() == 1) {
                         Messages.sprintf("Clickcount were 1");
@@ -224,7 +224,7 @@ public class DateFixPopulate extends Task<ObservableList<Node>> {
                         });
                         Messages.sprintf("SElected should be deselected");
                     } else if (event.getClickCount() == 2) {
-                        Messages.sprintf("DateFixPopulate Clickcount were 2");
+                        Messages.sprintf("DateFixPopulate Clickcount were 2 - Viewing image");
                         List<FileInfo> list = getFileList(tilePane.getChildren());
                         if (Files.exists(Paths.get(fileInfo.getOrgPath()))) {
                             ImageUtils.view(list, fileInfo, Main.sceneManager.getScene_dateFixer().getWindow());

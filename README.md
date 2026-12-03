@@ -48,9 +48,13 @@ Third-party dependency licenses are tracked in `THIRD_PARTY_LICENSES.md`.
 | Category    | Formats                                                   |
 |-------------|-----------------------------------------------------------|
 | Video       | 3GP, AVI, MKV, MOV, MP4, MPG                              |
-| Image       | BMP, GIF, JPG, PNG, TIFF                                  |
+| Image       | BMP, GIF, HEIC, JPG, PNG, TIFF                            |
 | RAW         | CR2, DNG, NEF(not tested)                                 |
 | Plus others | with ffmpeg we can convert other formats for viewing them |
+
+The image viewer decodes HEIC with the FFmpeg executable supplied by JavaCV's
+native preset; a separate FFmpeg installation is not required. RAW previews
+use a decodable embedded colour image, so files without one cannot be previewed.
 ## Development Status
 
 MDir_FX is still under active development and should be considered experimental.

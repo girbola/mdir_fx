@@ -7,7 +7,11 @@ import com.girbola.fileinfo.FileInfo;
 import com.girbola.messages.Messages;
 import com.girbola.misc.Misc;
 import com.girbola.rotate.Rotate;
+import common.utils.FileUtils;
+import common.utils.ImageHeic;
+import common.utils.RawImagePreview;
 import java.awt.*;
+import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Paths;
@@ -18,11 +22,14 @@ import javafx.beans.property.SimpleDoubleProperty;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
+import javafx.concurrent.Task;
+import javafx.embed.swing.SwingFXUtils;
 import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
 import javafx.fxml.FXML;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.Label;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.KeyCode;
@@ -33,15 +40,14 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
+import javafx.geometry.Rectangle2D;
 
-import java.io.File;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static com.girbola.Main.bundle;
 import static com.girbola.Main.conf;
-import static com.girbola.controllers.datefixer.ImageUtils.playVideo;
 import static com.girbola.messages.Messages.errorSmth;
 import static com.girbola.messages.Messages.sprintf;
 import static com.girbola.misc.Misc.getLineNumber;
@@ -55,6 +61,12 @@ public class ImageViewerController {
 	private List<FileInfo> fileInfoList;
 	private FileInfo currentFileInfo;
 	private SimpleIntegerProperty currentImageIndex;
+	private long loadVersion;
+	private Image pendingImage;
+	private Task<BufferedImage> pendingHeic;
+	private ImageHeic heicDecoder;
+	private Task<BufferedImage> pendingRaw;
+	private RawImagePreview rawDecoder;
 
 	private final int zoomPos_x = 64;
 	private double zoomPos_y = 64;
@@ -94,12 +106,14 @@ public class ImageViewerController {
    @FXML private Button zoom_out;
 
    @FXML private ImageView imageView;
+   @FXML private Label image_error;
 
    @FXML private void close_button(ActionEvent event) {
 		closeWindow();
 	}
 
 	public void closeWindow() {
+		cancelLoading();
 		imageView.setImage(null);
 		stage.close();
 	}
@@ -153,47 +167,32 @@ public class ImageViewerController {
 	}
 
    @FXML private void view_next_action(ActionEvent event) {
-		currentImageIndex.set(currentImageIndex.get() + 1);
-		if (currentImageIndex.get() > (fileInfoList.size() + 1)) {
-			currentImageIndex.set(0);
-		}
-		FileInfo fileInfo = fileInfoList.get(currentImageIndex.get());
-		loadImage(fileInfo);
+		navigate(1);
 	}
 
 	private void loadImage(FileInfo fileInfo) {
-		if (fileInfo.isImage()) {
-			Image image = new Image(new File(fileInfo.getOrgPath()).toURI().toString(), 0, 0, true, true, true);
-			image.progressProperty().addListener(new ChangeListener<Number>() {
-				@Override
-				public void changed(ObservableValue<? extends Number> observable, Number oldValue, Number newValue) {
-					if ((double) newValue == 1.0) {
-						double imageRatio = (image.getWidth() / image.getHeight());
-						if (imageRatio >= 1) { // Horizontal
-							double height = Screen.getPrimary().getBounds().getHeight() - 100;
-							double width = height / imageRatio;
-							stage.setWidth(width);
-							stage.setHeight(height);
-						} else if (imageRatio < 1) { // Vertical image
-							double height = Screen.getPrimary().getBounds().getHeight() - 100;
-							double width = height * imageRatio;
-							stage.setWidth(width);
-							stage.setHeight(height);
-						} else { // Square image
-							double height = Screen.getPrimary().getBounds().getHeight() - 100;
-							double width = height;
-							stage.setWidth(width);
-							stage.setHeight(height);
-						}
-						stage.setHeight(Screen.getPrimary().getBounds().getHeight() - 100);
-						Messages.sprintf("progressing: " + newValue + " Image width: " + image.getWidth()
-								+ " Image heigth: " + image.getHeight());
-						imageView.setRotate(0);
-						imageView.setRotate(Rotate.rotate(fileInfo.getOrientation()));
-						imageView.setImage(image);
+		cancelLoading();
+		long version = loadVersion;
+		imageView.setImage(null);
+		image_error.setVisible(false);
+		if (fileInfo.isRaw()) {
+			loadRaw(fileInfo, Paths.get(fileInfo.getOrgPath()), version);
+		} else if (fileInfo.isImage()) {
+			Path path = Paths.get(fileInfo.getOrgPath());
+			if (FileUtils.supportedHeic(path)) {
+				loadHeic(fileInfo, path, version);
+			} else {
+				Image image = new Image(path.toUri().toString(), 0, 0, true, true, true);
+				pendingImage = image;
+				image.progressProperty().addListener((observable, oldValue, newValue) -> {
+					if (newValue.doubleValue() >= 1.0) {
+						finishImageLoad(fileInfo, image, version);
 					}
+				});
+				if (image.getProgress() >= 1.0) {
+					finishImageLoad(fileInfo, image, version);
 				}
-			});
+			}
 		} else if (fileInfo.isVideo()) {
 
 
@@ -241,14 +240,129 @@ public class ImageViewerController {
 	}
 
    @FXML private void view_prev_action(ActionEvent event) {
-		currentImageIndex.set(currentImageIndex.get() - 1);
-		if (currentImageIndex.get() < 0) {
-			Messages.sprintf("min exceeded currentImageIndex.get(): " + currentImageIndex.get());
-			currentImageIndex.set(fileInfoList.size());
+		navigate(-1);
+	}
+
+	private void navigate(int direction) {
+		if (fileInfoList == null || fileInfoList.isEmpty()) {
+			return;
 		}
-		Messages.sprintf("currentImageIndex.get(): " + currentImageIndex.get());
-		FileInfo fileInfo = fileInfoList.get(currentImageIndex.get());
-		loadImage(fileInfo);
+		currentImageIndex.set(Math.floorMod(currentImageIndex.get() + direction, fileInfoList.size()));
+		loadImage(fileInfoList.get(currentImageIndex.get()));
+	}
+
+	private void cancelLoading() {
+		loadVersion++;
+		if (pendingImage != null) {
+			pendingImage.cancel();
+			pendingImage = null;
+		}
+		if (heicDecoder != null) {
+			heicDecoder.cancel();
+			heicDecoder = null;
+		}
+		if (pendingHeic != null) {
+			pendingHeic.cancel();
+			pendingHeic = null;
+		}
+		if (rawDecoder != null) {
+			rawDecoder.cancel();
+			rawDecoder = null;
+		}
+		if (pendingRaw != null) {
+			pendingRaw.cancel();
+			pendingRaw = null;
+		}
+	}
+
+	private void loadRaw(FileInfo fileInfo, Path path, long version) {
+		RawImagePreview decoder = new RawImagePreview();
+		rawDecoder = decoder;
+		Task<BufferedImage> task = new Task<>() {
+			@Override
+			protected BufferedImage call() throws IOException {
+				return decoder.read(path);
+			}
+		};
+		pendingRaw = task;
+		task.setOnSucceeded(event -> {
+			if (version == loadVersion) {
+				pendingRaw = null;
+				rawDecoder = null;
+				finishImageLoad(fileInfo, SwingFXUtils.toFXImage(task.getValue(), null), version);
+			}
+		});
+		task.setOnFailed(event -> {
+			if (version == loadVersion) {
+				pendingRaw = null;
+				rawDecoder = null;
+				showImageError(path, task.getException());
+			}
+		});
+		Thread thread = new Thread(task, "raw-viewer-decoder");
+		thread.setDaemon(true);
+		thread.start();
+	}
+
+	private void loadHeic(FileInfo fileInfo, Path path, long version) {
+		ImageHeic decoder = new ImageHeic();
+		heicDecoder = decoder;
+		Task<BufferedImage> task = new Task<>() {
+			@Override
+			protected BufferedImage call() throws IOException {
+				return decoder.read(path);
+			}
+		};
+		pendingHeic = task;
+		task.setOnSucceeded(event -> {
+			if (version == loadVersion) {
+				pendingHeic = null;
+				heicDecoder = null;
+				finishImageLoad(fileInfo, SwingFXUtils.toFXImage(task.getValue(), null), version);
+			}
+		});
+		task.setOnFailed(event -> {
+			if (version == loadVersion) {
+				pendingHeic = null;
+				heicDecoder = null;
+				showImageError(path, task.getException());
+			}
+		});
+		Thread thread = new Thread(task, "heic-viewer-decoder");
+		thread.setDaemon(true);
+		thread.start();
+	}
+
+	private void finishImageLoad(FileInfo fileInfo, Image image, long version) {
+		if (version != loadVersion) {
+			return;
+		}
+		pendingImage = null;
+		if (image.isError() || image.getWidth() <= 0 || image.getHeight() <= 0) {
+			showImageError(Paths.get(fileInfo.getOrgPath()), image.getException());
+			return;
+		}
+		double rotation = Rotate.rotate(fileInfo.getOrientation());
+		boolean rotated = Math.abs(rotation) == 90;
+		double width = rotated ? image.getHeight() : image.getWidth();
+		double height = rotated ? image.getWidth() : image.getHeight();
+		Rectangle2D bounds = Screen.getScreensForRectangle(stage.getX(), stage.getY(), 1, 1)
+				.stream().findFirst().orElse(Screen.getPrimary()).getVisualBounds();
+		double scale = Math.min((bounds.getWidth() - 100) / width, (bounds.getHeight() - 100) / height);
+		stage.setWidth(width * scale);
+		stage.setHeight(height * scale);
+		imageView.fitWidthProperty().unbind();
+		imageView.fitHeightProperty().unbind();
+		imageView.fitWidthProperty().bind(rotated ? scene.heightProperty() : scene.widthProperty());
+		imageView.fitHeightProperty().bind(rotated ? scene.widthProperty() : scene.heightProperty());
+		imageView.setRotate(rotation);
+		imageView.setImage(image);
+	}
+
+	private void showImageError(Path path, Throwable exception) {
+		Logger.getLogger(ImageViewerController.class.getName()).log(Level.WARNING, "Cannot load image " + path, exception);
+		image_error.setText(bundle.getString("cannotReadImage") + "\n" + path);
+		image_error.setVisible(true);
 	}
 
    @FXML private void zoom_in_action(ActionEvent event) {
@@ -264,13 +378,12 @@ public class ImageViewerController {
 		this.currentFileInfo = currentFileInfo;
 		this.scene = scene;
 		this.stage = stage;
-		if (fileInfoList == null) {
+		if (fileInfoList == null || fileInfoList.size() <= 1) {
 			view_next.setVisible(false);
 			view_prev.setVisible(false);
-			currentImageIndex = new SimpleIntegerProperty(0);
-		} else {
-			currentImageIndex = new SimpleIntegerProperty(getCurrentNumber(fileInfoList, currentFileInfo));
 		}
+		currentImageIndex = new SimpleIntegerProperty(fileInfoList == null || fileInfoList.isEmpty()
+				? 0 : getCurrentNumber(fileInfoList, currentFileInfo));
 		imageView.setPreserveRatio(true);
 
 		loadImage(currentFileInfo);
@@ -353,6 +466,7 @@ public class ImageViewerController {
 
 	public void clearImage() {
 		sprintf("Clearing image");
+		cancelLoading();
 		imageView.setImage(null);
 	}
 

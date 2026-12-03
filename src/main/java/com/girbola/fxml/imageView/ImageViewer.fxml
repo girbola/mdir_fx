@@ -23,6 +23,7 @@
                   </StackPane>
                </children>
             </AnchorPane>
+            <Label fx:id="image_error" visible="false" wrapText="true" textFill="WHITE" />
             <HBox fx:id="bottom_controls" alignment="CENTER" fillHeight="false" maxHeight="35.0" minHeight="35.0" prefHeight="35.0" spacing="2.0" styleClass="bottom_controls" StackPane.alignment="BOTTOM_CENTER">
                <children>
                   <Button fx:id="view_prev" maxHeight="25.0" maxWidth="25.0" minHeight="25.0" minWidth="25.0" mnemonicParsing="false" onAction="#view_prev_action" prefHeight="25.0" prefWidth="25.0" styleClass="viewimage-control-button" HBox.hgrow="NEVER">
