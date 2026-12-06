@@ -6,37 +6,12 @@ import com.drew.metadata.Directory;
 import com.drew.metadata.Metadata;
 import com.drew.metadata.Tag;
 import com.girbola.Main;
-import com.girbola.configuration.UIContants;
 import com.girbola.controllers.datefixer.table.EXIF_Data_Selector;
-import com.girbola.controllers.datefixer.utils.DateFixGuiUtils;
 import com.girbola.controllers.loading.LoadingProcessTask;
 import com.girbola.controllers.main.tables.model.FolderInfo;
 import com.girbola.fileinfo.FileInfo;
 import com.girbola.messages.Messages;
 import com.girbola.misc.Misc;
-import common.utils.FileUtils;
-import javafx.application.Platform;
-import javafx.beans.property.DoubleProperty;
-import javafx.beans.property.SimpleDoubleProperty;
-import javafx.beans.property.SimpleObjectProperty;
-import javafx.collections.FXCollections;
-import javafx.collections.ObservableList;
-import javafx.concurrent.Task;
-import javafx.event.EventHandler;
-import javafx.geometry.Insets;
-import javafx.geometry.HPos;
-import javafx.geometry.Pos;
-import javafx.scene.Node;
-import javafx.scene.Scene;
-import javafx.scene.control.Button;
-import javafx.scene.control.Label;
-import javafx.scene.control.ScrollPane;
-import javafx.scene.control.*;
-import javafx.scene.image.ImageView;
-import javafx.scene.input.MouseButton;
-import javafx.scene.input.MouseEvent;
-import javafx.scene.layout.*;
-
 import java.awt.*;
 import java.io.File;
 import java.io.IOException;
@@ -48,7 +23,28 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.logging.Level;
 import java.util.logging.Logger;
-import org.kordamp.ikonli.javafx.FontIcon;
+import javafx.application.Platform;
+import javafx.beans.property.DoubleProperty;
+import javafx.beans.property.SimpleDoubleProperty;
+import javafx.beans.property.SimpleObjectProperty;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+import javafx.concurrent.Task;
+import javafx.event.EventHandler;
+import javafx.scene.Node;
+import javafx.scene.Scene;
+import javafx.scene.control.Button;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
+import javafx.scene.control.TitledPane;
+import javafx.scene.image.ImageView;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.TilePane;
+import javafx.scene.layout.VBox;
 
 import static com.girbola.Main.bundle;
 import static com.girbola.Main.conf;
@@ -187,8 +183,11 @@ public class DateFixPopulate extends Task<ObservableList<Node>> {
         List<FileInfo> list = new ArrayList<>();
         for (Node node : children) {
             FileInfo fileInfo = (FileInfo) node.getUserData();
-            Messages.sprintf("getFileList: " + node + " fileInfo is: " + fileInfo.getOrgPath());
-            list.add(fileInfo);
+            if(!fileInfo.isIgnored()) {
+                list.add(fileInfo);
+            }
+          // Messages.sprintf("getFileList: " + node + " fileInfo is: " + fileInfo.getOrgPath());
+
         }
         return list;
     }

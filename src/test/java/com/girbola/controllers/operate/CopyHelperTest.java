@@ -48,7 +48,7 @@ public class CopyHelperTest {
         Files.writeString(source, "same contents");
         Files.writeString(destination, "same contents");
 
-        assertNull(copyHelper.resolveDestinationPath(source, destination));
+        assertNull(CopyHelper.resolveDestinationPath(source, destination));
     }
 
     @Test
@@ -59,7 +59,7 @@ public class CopyHelperTest {
         Files.writeString(destination, "old-data");
 
         assertEquals(tempDirectory.resolve("photo_1.jpg"),
-                copyHelper.resolveDestinationPath(source, destination));
+                CopyHelper.resolveDestinationPath(source, destination));
     }
 
     @Test
@@ -71,7 +71,7 @@ public class CopyHelperTest {
         Files.writeString(tempDirectory.resolve("photo_1.jpg"), "different");
 
         assertEquals(tempDirectory.resolve("photo_2.jpg"),
-                copyHelper.resolveDestinationPath(source, destination));
+                CopyHelper.resolveDestinationPath(source, destination));
     }
 
     @Test

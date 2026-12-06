@@ -16,6 +16,7 @@ import java.nio.file.Paths;
 import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.FutureTask;
@@ -199,21 +200,36 @@ public class CopyHelper {
         });
     }
 
-    public Path resolveDestinationPath(Path sourcePath, Path requestedDestPath) throws IOException {
+    public static Path resolveDestinationPath(Path sourcePath, Path requestedDestPath) throws IOException {
+        return resolveDestinationPath(sourcePath, requestedDestPath, Map.of());
+    }
+
+    public static Path resolveDestinationPath(Path sourcePath, Path requestedDestPath,
+                                               Map<Path, Path> plannedDestinations) throws IOException {
         Path candidate = requestedDestPath;
         int suffix = 1;
 
-        while (Files.exists(candidate)) {
+        while (true) {
+            Path plannedSource = plannedDestinations.get(candidate.toAbsolutePath().normalize());
+            if (plannedSource != null) {
+                if (Files.isRegularFile(plannedSource) && Files.mismatch(sourcePath, plannedSource) == -1) {
+                    return null;
+                }
+                candidate = addSuffix(requestedDestPath, suffix++);
+                continue;
+            }
+
+            if (!Files.exists(candidate)) {
+                return candidate;
+            }
             if (Files.isRegularFile(candidate) && Files.mismatch(sourcePath, candidate) == -1) {
                 return null;
             }
             candidate = addSuffix(requestedDestPath, suffix++);
         }
-
-        return candidate;
     }
 
-    private Path addSuffix(Path path, int suffix) {
+    private static Path addSuffix(Path path, int suffix) {
         String fileName = path.getFileName().toString();
         int extensionIndex = fileName.lastIndexOf('.');
         if (extensionIndex <= 0) {
@@ -280,6 +296,9 @@ public class CopyHelper {
             }
             if (Files.mismatch(sourcePath, destTmpPath) != -1) {
                 throw new IOException("Copied data differs from source: " + sourcePath);
+            }
+            if (Main.getProcessCancelled()) {
+                throw new IOException("Copy was cancelled: " + sourcePath);
             }
             if (!finalizeCopy(destTmpPath, destPath, fileInfo, answer)) {
                 throw new IOException("Could not move temporary copy to destination: " + destPath);

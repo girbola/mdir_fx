@@ -80,8 +80,9 @@
                <children>
                   <Label styleClass="statName" text="%workDir" />
                   <Label fx:id="current_workdir" maxWidth="1.7976931348623157E308" styleClass="statPath" HBox.hgrow="ALWAYS" />
+                  <Button fx:id="dry_run_btn" mnemonicParsing="false" styleClass="operateButton" text="Dry run" />
                   <Button fx:id="start_btn" disable="true" mnemonicParsing="false" styleClass="operateButton, startButton" text="Start" />
-                  <Button fx:id="cancel_btn" disable="true" mnemonicParsing="false" styleClass="operateButton, cancelButton" text="Cancel" />
+                  <Button fx:id="cancel_btn" disable="true" mnemonicParsing="false" styleClass="operateButton, cancelButton" text="%close" />
                </children>
             </HBox>
          </children>

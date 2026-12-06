@@ -21,8 +21,7 @@ public class ThumbInfoDao {
 
     final private static String ERROR = ThumbInfoDao.class.getSimpleName();
 
-    final static String createThumbnailTable = "CREATE TABLE IF NOT EXISTS "
-            + SQLTableEnums.THUMBINFO.getType()
+    final static String createThumbnailTable = "CREATE TABLE IF NOT EXISTS thumbinfo"
             + " (id INTEGER PRIMARY KEY,"
             + " filepath STRING UNIQUE NOT NULL,"
             + " thumb_width  DOUBLE,"
@@ -69,28 +68,42 @@ public class ThumbInfoDao {
 
     private static final int BIG_THUMBNAIL_VERSION = 1;
 
+    private enum CacheColumn {
+        IMAGE("bigthumbnail", "ALTER TABLE thumbinfo ADD COLUMN bigthumbnail BLOB"),
+        SIZE("bigthumbnail_size", "ALTER TABLE thumbinfo ADD COLUMN bigthumbnail_size INTEGER"),
+        MODIFIED("bigthumbnail_modified", "ALTER TABLE thumbinfo ADD COLUMN bigthumbnail_modified TEXT"),
+        FILE_KEY("bigthumbnail_filekey", "ALTER TABLE thumbinfo ADD COLUMN bigthumbnail_filekey TEXT"),
+        VERSION("bigthumbnail_version", "ALTER TABLE thumbinfo ADD COLUMN bigthumbnail_version INTEGER");
+
+        private final String name;
+        private final String alterSql;
+
+        CacheColumn(String name, String alterSql) {
+            this.name = name;
+            this.alterSql = alterSql;
+        }
+    }
+
     public static synchronized void prepareBigThumbnailCache(Connection connection) throws SQLException {
         try (Statement statement = connection.createStatement()) {
             statement.execute(createThumbnailTable);
         }
-        ensureColumn(connection, "bigthumbnail", "BLOB");
-        ensureColumn(connection, "bigthumbnail_size", "INTEGER");
-        ensureColumn(connection, "bigthumbnail_modified", "TEXT");
-        ensureColumn(connection, "bigthumbnail_filekey", "TEXT");
-        ensureColumn(connection, "bigthumbnail_version", "INTEGER");
+        for (CacheColumn column : CacheColumn.values()) {
+            ensureColumn(connection, column);
+        }
     }
 
-    private static void ensureColumn(Connection connection, String name, String type) throws SQLException {
+    private static void ensureColumn(Connection connection, CacheColumn column) throws SQLException {
         try (Statement statement = connection.createStatement();
-             ResultSet columns = statement.executeQuery("PRAGMA table_info(" + SQLTableEnums.THUMBINFO.getType() + ")")) {
+             ResultSet columns = statement.executeQuery("PRAGMA table_info(thumbinfo)")) {
             while (columns.next()) {
-                if (name.equalsIgnoreCase(columns.getString("name"))) {
+                if (column.name.equalsIgnoreCase(columns.getString("name"))) {
                     return;
                 }
             }
         }
         try (Statement statement = connection.createStatement()) {
-            statement.execute("ALTER TABLE " + SQLTableEnums.THUMBINFO.getType() + " ADD COLUMN " + name + " " + type);
+            statement.execute(column.alterSql);
         }
     }
 
@@ -238,7 +251,7 @@ public class ThumbInfoDao {
 
     // @formatter:off
     public static ThumbInfo loadThumbInfo(Connection connection, int thumbInfo_ID) {
-        Messages.sprintf("Loading thumbinfo SQL id= " + thumbInfo_ID);
+        //Messages.sprintf("Loading thumbinfo SQL id= " + thumbInfo_ID);
         if (connection == null) {
             Messages.errorSmth(ERROR, "Connection was unable to establish", null, Misc.getLineNumber(), true);
             return null;
@@ -328,7 +341,7 @@ public class ThumbInfoDao {
 
     public static boolean deleteThumbInfoListFromDatabase(String folderPath) {
         String tableName = SQLTableEnums.THUMBINFO.getType();
-        String dropSql = "DROP TABLE IF EXISTS " + tableName;
+        String dropSql = "DROP TABLE IF EXISTS thumbinfo";
 
         try (Connection connection = FileInfoSqlConnectionFactory.connectToDatabase(folderPath, Main.conf.getMdir_db_fileName());
              Statement stmt = connection.createStatement()) {

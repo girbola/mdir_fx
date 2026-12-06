@@ -69,11 +69,15 @@ public class Copy extends Task<Integer> {
     protected Integer call() throws Exception {
 
         Path workDir = Paths.get(Main.conf.getWorkDir()).toRealPath();
-
+        if (workDir == null || !Files.isDirectory(workDir)) {
+            Messages.errorSmth(ERROR, "Workdir does not exist or is not a directory: " + workDir, null, Misc.getLineNumber(), false);
+            return null;
+        }
         //copyHelper.handleWorkDirCheck(workDir);
 
 
         if (copyHelper.checkProcessCancellation()) {
+            cancel();
             return null;
         }
 
@@ -85,6 +89,10 @@ public class Copy extends Task<Integer> {
         Iterator<FileInfo> fileInfoIterator = list.iterator();
         //Removing duplicates before copying
         while (fileInfoIterator.hasNext()) {
+            if (Main.getProcessCancelled()) {
+                cancel();
+                return null;
+            }
             FileInfo fileInfo = fileInfoIterator.next();
             Messages.sprintf(fileInfo.getOrgPath() + " getWorkDir file: " + fileInfo.getWorkDir());
             List<FileInfo> duplicateByExactDate = workDirSQL.findDuplicateByExactDate(fileInfo);
@@ -97,6 +105,10 @@ public class Copy extends Task<Integer> {
 
         // CopyProcess
         for (FileInfo fileInfo : list) {
+            if (Main.getProcessCancelled()) {
+                cancel();
+                return null;
+            }
             Messages.sprintf("Copying file: " + fileInfo.getOrgPath() + " dest: " + fileInfo.getWorkDir() + fileInfo.getDestination_Path());
             if (fileInfo.getWorkDir() == null || fileInfo.getWorkDir().isEmpty()
                     || !Files.isDirectory(Paths.get(fileInfo.getWorkDir()))) {
@@ -114,14 +126,14 @@ public class Copy extends Task<Integer> {
 
             CopyState duplicates = workDirSQL.findDuplicates(fileInfo);
 
-            if(duplicates == CopyState.DUPLICATE) {
+            if (duplicates == CopyState.DUPLICATE) {
                 copyHelper.updateIncreaseDuplicatesProcessValues();
                 continue;
             }
 
             STATE = CopyState.COPY.getType();
             if (Files.isRegularFile(source)) {
-                Path resolvedDest = copyHelper.resolveDestinationPath(source, dest);
+                Path resolvedDest = CopyHelper.resolveDestinationPath(source, dest);
                 if (resolvedDest == null) {
                     copyHelper.updateIncreaseDuplicatesProcessValues();
                     continue;
@@ -134,6 +146,11 @@ public class Copy extends Task<Integer> {
             }
 
             if (!workDirSQL.insertFileInfo(fileInfo)) {
+                cancel();
+                return null;
+            }
+
+            if (Main.getProcessCancelled()) {
                 cancel();
                 return null;
             }
@@ -204,6 +221,14 @@ public class Copy extends Task<Integer> {
                 dest = null;
                 STATE = "";
             }
+            if (Main.getProcessCancelled()) {
+                cancel();
+                return null;
+            }
+        }
+        if (Main.getProcessCancelled()) {
+            cancel();
+            return null;
         }
         modelOperate.getCopyProcess_values().update();
         return null;
@@ -222,7 +247,6 @@ public class Copy extends Task<Integer> {
     protected void cancelled() {
         Messages.sprintf("OperateFiles COPY were cancelled");
         modelOperate.stopTimeLine();
-        modelOperate.doneButton(sceneNameType, close);
         TableUtils.refreshAllTableContent(modelMain.tables());
     }
 
@@ -242,7 +266,6 @@ public class Copy extends Task<Integer> {
     protected void succeeded() {
         Messages.sprintf("OperateFiles COPY were succeeded");
         modelOperate.stopTimeLine();
-        modelOperate.doneButton(sceneNameType, close);
         modelOperate.stopTimeLine();
         Messages.sprintf("Closing workdir connection");
         SQL_Utils.commitChanges(workDirSQL.getConnection());

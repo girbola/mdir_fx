@@ -10,14 +10,15 @@ import com.girbola.drive.DriveInfo;
 import com.girbola.fileinfo.FileInfo;
 import com.girbola.messages.Messages;
 import com.girbola.misc.Misc;
-import com.girbola.persistence.folderinfo.FolderInfoDao;
 import com.girbola.persistence.fileinfo.FileInfoSqlConnectionFactory;
+import com.girbola.persistence.folderinfo.FolderInfoDao;
 import com.girbola.sql.SQL_Utils;
 import com.girbola.utils.FileInfoUtils;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.sql.Connection;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.BooleanSupplier;
@@ -50,48 +51,51 @@ public final class LoadFileInfosUtils {
 //		return loadSavedFoldersToTableViews(modelMain, savedFolders, currentDrives, processCancelled, null);
 //	}
 
-	public static LoadSavedFoldersResult loadSavedFoldersToTableViews(
-			ModelMain modelMain,
-			List<SavedFolderInfos> savedFolders,
-			List<DriveInfo> currentDrives,
-			BooleanSupplier processCancelled,
-			ProgressListener progressListener) {
+    public static LoadSavedFoldersResult loadSavedFoldersToTableViews(
+            ModelMain modelMain,
+            List<SavedFolderInfos> savedFolders,
+            List<DriveInfo> currentDrives,
+            BooleanSupplier processCancelled,
+            ProgressListener progressListener) {
 
-		List<SavedFolderInfos> folderExists = savedFolders.stream()
-				.filter(savedFolderInfos -> savedFolderInfos.resolveCurrentFolderPath(currentDrives).isPresent())
-				.toList();
-		List<SavedFolderInfos> folderNotExists = savedFolders.stream()
-				.filter(savedFolderInfos -> savedFolderInfos.resolveCurrentFolderPath(currentDrives).isEmpty())
-				.toList();
+        List<SavedFolderInfos> existingFolders = new ArrayList<>();
 
-		for (SavedFolderInfos savedFolderInfos : folderNotExists) {
-			Messages.sprintfError("####SavedFolderInfos folder does NOT exist: " + savedFolderInfos.getFolderPath());
-		}
+        for (SavedFolderInfos folder : savedFolders) {
+            if (folder.resolveCurrentFolderPath(currentDrives).isPresent()) {
+                existingFolders.add(folder);
+            } else {
+                Messages.sprintfError("Saved folder does not exist: " + folder.getFolderPath());
+            }
+        }
 
-		int total = folderExists.size();
-		for (int i = 0; i < total; i++) {
-			SavedFolderInfos savedFolderInfos = folderExists.get(i);
-			Messages.sprintf("###### Loading SavedFolders savedFolderInfos: " + savedFolderInfos.getFolderPath());
-			if (processCancelled.getAsBoolean()) {
-				Messages.sprintf("SavedFolderInfos process cancelled");
-				return LoadSavedFoldersResult.CANCELLED;
-			}
-			if (progressListener != null) {
-				progressListener.onProgress(i, total, savedFolderInfos.getFolderPath());
-			}
+        int total = existingFolders.size();
+        for (int i = 0; i < total; i++) {
+            if (processCancelled.getAsBoolean()) {
+                Messages.sprintf("SavedFolderInfos process cancelled");
+                return LoadSavedFoldersResult.CANCELLED;
+            }
 
-			try {
-				loadSavedFolderToTable(modelMain, savedFolderInfos, currentDrives);
-			} catch (RuntimeException e) {
-				Messages.sprintfError("Failed to load saved folder " + savedFolderInfos.getFolderPath()
-						+ ": " + e.getMessage());
-			}
-		}
-		if (progressListener != null) {
-			progressListener.onProgress(total, total, "");
-		}
-		return LoadSavedFoldersResult.COMPLETED;
-	}
+            SavedFolderInfos folder = existingFolders.get(i);
+            String folderPath = folder.getFolderPath();
+            Messages.sprintf("Loading saved folder: " + folderPath);
+
+            if (progressListener != null) {
+                progressListener.onProgress(i, total, folderPath);
+            }
+
+            try {
+                loadSavedFolderToTable(modelMain, folder, currentDrives);
+            } catch (RuntimeException e) {
+                Messages.sprintfError("Failed to load saved folder " + folderPath
+                        + ": " + e.getMessage());
+            }
+        }
+
+        if (progressListener != null) {
+            progressListener.onProgress(total, total, "");
+        }
+        return LoadSavedFoldersResult.COMPLETED;
+    }
 
 	public static boolean loadSavedFolderToTable(
 			ModelMain modelMain,

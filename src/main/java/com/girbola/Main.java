@@ -425,7 +425,6 @@ public class Main extends Application {
                 if (!ConfigurationSQLHandler.loadConfiguration(loaded)) {
                     throw new IllegalStateException("Could not load configuration");
                 }
-
                 List<SelectedFolder> selectedFolders;
                 try (Connection connection = ConfigurationSqlConnection.connectToDatabase(
                         conf.getAppDataPath(), conf.getConfiguration_db_fileName())) {
@@ -444,7 +443,6 @@ public class Main extends Application {
                         selectedFolders = List.of();
                     }
                 }
-
                 updateMessage("Discovering VLC...");
                 VLCJDiscovery.initVlc(loaded);
                 return new StartupData(loaded, selectedFolders);
@@ -468,6 +466,7 @@ public class Main extends Application {
             lpt.closeStage();
         });
         lpt.setTask(task);
+
         Thread thread = new Thread(task, "configuration-loader");
         thread.setDaemon(true);
         thread.start();
@@ -516,7 +515,7 @@ public class Main extends Application {
 
     public static void setProcessCancelled(boolean aProcessCancelled) {
         processCancelled.set(aProcessCancelled);
-        sprintf("Process has been set to cancel= " + aProcessCancelled);
+        Messages.sprintf("Process has been set to cancel= " + aProcessCancelled);
         if (aProcessCancelled) {
             ConcurrencyUtils.stopExecThreadNow();
         }

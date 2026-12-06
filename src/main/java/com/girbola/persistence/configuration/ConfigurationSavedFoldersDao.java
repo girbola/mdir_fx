@@ -7,10 +7,8 @@ import com.girbola.controllers.main.sql.ConfigurationSQLHandler;
 import com.girbola.controllers.main.tables.model.SavedFolderInfos;
 import com.girbola.messages.Messages;
 import com.girbola.misc.Misc;
-
 import com.girbola.sql.SQL_Utils;
 import java.nio.file.Files;
-import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -54,39 +52,39 @@ public class ConfigurationSavedFoldersDao {
         )
         """.formatted(SQLTableEnums.SAVED_FOLDERS.getType());
     //@formatter:on
-    public static boolean replaceSavedFoldersDriveLetter(Path oldDriveLetterPath, Path newDriveLetterPath) {
-        Connection configurationDatabaseConnection = ConfigurationSQLHandler.getConnection();
-        if (configurationDatabaseConnection == null) {
-            Messages.sprintfError("replaceSavedFoldersDriveLetter Connection was null!");
-            return false;
-        }
-        List<SavedFolderInfos> savedFolderInfos = loadSavedFolderDetails(configurationDatabaseConnection, null);
-
-        assert savedFolderInfos != null : "savedFolderInfos is null!";
-
-        boolean changed = false;
-        for (SavedFolderInfos savedFolderInfo : savedFolderInfos) {
-            if (savedFolderInfo.getFolderPath().equals(oldDriveLetterPath.toString())) {
-                Messages.sprintf("replaceSavedFoldersDriveLetter: The new drive letter is already present in the database: " + newDriveLetterPath);
-                if (Files.exists(oldDriveLetterPath)) {
-                    savedFolderInfo.setFolderPath(newDriveLetterPath.toString());
-                    Messages.sprintf("replaceSavedFoldersDriveLetter: Replaced old drive letter with new drive letter in the database: " + newDriveLetterPath);
-                    changed = true;
-                }
-            }
-        }
-
-        if (changed) {
-            Messages.sprintf("replaceSavedFoldersDriveLetter: Saving changes to the database...");
-            boolean savedFolderInfosDatabase = createSavedFoldersIntoConfigurationDatabase(configurationDatabaseConnection);
-            if (!savedFolderInfosDatabase) {
-                Messages.sprintfError("replaceSavedFoldersDriveLetter Could not create FolderInfos database!");
-                return false;
-            }
-            return true;
-        }
-        return true;
-    }
+//    public static boolean replaceSavedFoldersDriveLetter(Path oldDriveLetterPath, Path newDriveLetterPath) {
+//        Connection configurationDatabaseConnection = ConfigurationSQLHandler.getConnection();
+//        if (configurationDatabaseConnection == null) {
+//            Messages.sprintfError("replaceSavedFoldersDriveLetter Connection was null!");
+//            return false;
+//        }
+//        List<SavedFolderInfos> savedFolderInfos = loadSavedFolderDetails(configurationDatabaseConnection, null);
+//
+//        assert savedFolderInfos != null : "savedFolderInfos is null!";
+//
+//        boolean changed = false;
+//        for (SavedFolderInfos savedFolderInfo : savedFolderInfos) {
+//            if (savedFolderInfo.getFolderPath().equals(oldDriveLetterPath.toString())) {
+//                Messages.sprintf("replaceSavedFoldersDriveLetter: The new drive letter is already present in the database: " + newDriveLetterPath);
+//                if (Files.exists(oldDriveLetterPath)) {
+//                    savedFolderInfo.setFolderPath(newDriveLetterPath.toString());
+//                    Messages.sprintf("replaceSavedFoldersDriveLetter: Replaced old drive letter with new drive letter in the database: " + newDriveLetterPath);
+//                    changed = true;
+//                }
+//            }
+//        }
+//
+//        if (changed) {
+//            Messages.sprintf("replaceSavedFoldersDriveLetter: Saving changes to the database...");
+//            boolean savedFolderInfosDatabase = createSavedFoldersIntoConfigurationDatabase(configurationDatabaseConnection);
+//            if (!savedFolderInfosDatabase) {
+//                Messages.sprintfError("replaceSavedFoldersDriveLetter Could not create FolderInfos database!");
+//                return false;
+//            }
+//            return true;
+//        }
+//        return true;
+//    }
 
     /**
      * Inserts the information of a saved folder into the database.

@@ -112,20 +112,19 @@ public class RenderVisibleNode {
         checkVisible();
 
         if (!imageViewsMap.isEmpty()) {
-            Messages.sprintf("############Map size: " + imageViewsMap.size());
             for (Entry<ImageView, FileInfo> entry : imageViewsMap.entrySet()) {
                 ImageView imageView = entry.getKey();
                 FileInfo fileInfo = (FileInfo) entry.getValue();
-                Messages.sprintf("Rendering fileInfo: " + fileInfo);
+            //    Messages.sprintf("Rendering fileInfo: " + fileInfo);
                 if (fileInfo == null) {
                     Main.setProcessCancelled(true);
                     Messages.errorSmth(ERROR, "fileInfo were null!!!", null, Misc.getLineNumber(), true);
                     break;
                 }
-                Messages.sprintf("************File: " + fileInfo.getOrgPath());
-                if (fileInfo.getOrgPath().contains("D:\\Temppi\\2011\\2011-04-28 - Espanja - Kiertelemässä")) {
-                    Messages.sprintf("Found problematic file: " + fileInfo.getOrgPath());
-                }
+              //  Messages.sprintf("************File: " + fileInfo.getOrgPath());
+//                if (fileInfo.getOrgPath().contains("D:\\Temppi\\2011\\2011-04-28 - Espanja - Kiertelemässä")) {
+//                    Messages.sprintf("Found problematic file: " + fileInfo.getOrgPath());
+//                }
                 if (imageView != null) {
                     Path file = Paths.get(fileInfo.getOrgPath());
                     if (Files.exists(file)) {

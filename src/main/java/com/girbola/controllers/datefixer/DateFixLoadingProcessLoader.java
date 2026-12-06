@@ -20,11 +20,11 @@ import javafx.scene.layout.VBox;
 public class DateFixLoadingProcessLoader {
 
 
-    public static void reNumberTheFrames(ModelDatefix model_datefix) {
+    public static void reNumberTheFrames(ModelDatefix modelDatefix) {
         int counter = 1;
 
-        for (Node node : model_datefix.getTilePane().getChildren()) {
-            Messages.sprintf("ImageFrameeeeee: " + node.getId());
+        for (Node node : modelDatefix.getTilePane().getChildren()) {
+            //Messages.sprintf("ImageFrameeeeee: " + node.getId());
             changeImageNumberOfNode(node, counter);
 
             counter++;
@@ -35,7 +35,7 @@ public class DateFixLoadingProcessLoader {
         if (node instanceof VBox vbox && node.getId().equals(DateFixConstants.IMAGEFRAME.getType())) {
             Label imageFrameImageNumber = DateFixGuiUtils.getImageFrameNumberLabel(vbox);
             if (imageFrameImageNumber != null) {
-                Messages.sprintf("imageFrameImageNumber: " + imageFrameImageNumber.getText() + " Counter: " + counter);
+            //    Messages.sprintf("imageFrameImageNumber: " + imageFrameImageNumber.getText() + " Counter: " + counter);
                 Platform.runLater(() -> {
                     imageFrameImageNumber.setText("");
                     imageFrameImageNumber.setText("" + counter);
@@ -45,7 +45,7 @@ public class DateFixLoadingProcessLoader {
     }
 
     public static Map<LocalDate, List<Node>> groupByDate(ModelDatefix modelDatefix) {
-        Messages.sprintf("groupByDate");
+        // Messages.sprintf("groupByDate");
 
         // Use TreeMap instead of HashMap if you want the date keys automatically sorted chronologically
         Map<LocalDate, List<Node>> nodesGroupedByDate = new HashMap<>();

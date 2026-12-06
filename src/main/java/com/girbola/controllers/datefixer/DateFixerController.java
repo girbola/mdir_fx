@@ -434,21 +434,18 @@ public class DateFixerController {
             ConcurrencyUtils.stopExecThread();
             Parent parent = null;
 
-
             TreeMap<LocalDate, Integer> map = new TreeMap<>();
-
-                    calculateDateDifferenceRatio(map);
+            calculateDateDifferenceRatio(map);
 
             try {
-                FXMLLoader loader = new FXMLLoader(Main.class.getResource("fxml/datefixer/AskEventDialog.fxml"),
-                        bundle);
+                FXMLLoader loader = new FXMLLoader(Main.class.getResource("fxml/datefixer/AskEventDialog.fxml"), bundle);
                 parent = loader.load();
                 if (model_main == null) {
                     log.error(bundle.getString("somethingWentWrong"));
-                    Messages.errorSmth(log.getName(), bundle.getString("somethingWentWrong"), null,
-                            Misc.getLineNumber(), true);
+                    Messages.errorSmth(log.getName(), bundle.getString("somethingWentWrong"), null, Misc.getLineNumber(), true);
                 }
                 warningText("model_main is null? " + (model_main == null ? true : false));
+
                 AskEventDialogController askEventDialogController = (AskEventDialogController) loader.getController();
                 askEventDialogController.init(model_main, modelDatefix);
 

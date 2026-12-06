@@ -79,17 +79,17 @@ public class ModelOperate {
         return start_btn;
     }
 
-    public void closeWindow() {
-        Stage stage = (Stage) this.start_btn.getScene().getWindow();
-        stage.close();
-    }
+//    public void closeWindow() {
+//        Stage stage = (Stage) this.start_btn.getScene().getWindow();
+//        stage.close();
+//    }
 
     /**
      * @param start_btn the start_btn to set
      */
-    public void setStart_btn(Button start_btn) {
-        this.start_btn = start_btn;
-    }
+//    public void setStart_btn(Button start_btn) {
+//        this.start_btn = start_btn;
+//    }
 
     /**
      * @param progress the progress to set

@@ -162,10 +162,12 @@ public class AskEventDialogController {
                         fileInfo.getLocation());
             }
         }
-        new AutoCompleteComboBoxListener<>(location_cmb);
+        AutoCompleteComboBoxListener<Object> objectAutoCompleteComboBoxListener = new AutoCompleteComboBoxListener<>(location_cmb);
         GUI_Events.textField_file_listener(location_cmb.getEditor());
+
         new AutoCompleteComboBoxListener<>(event_cmb);
         GUI_Events.textField_file_listener(event_cmb.getEditor());
+
         new AutoCompleteComboBoxListener<>(user_cmb);
         GUI_Events.textField_file_listener(user_cmb.getEditor());
 
