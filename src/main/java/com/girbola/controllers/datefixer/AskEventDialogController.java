@@ -1,10 +1,8 @@
 package com.girbola.controllers.datefixer;
 
 import com.girbola.*;
-import com.girbola.controllers.datefixer.ObservableHandler.*;
 import com.girbola.controllers.importimages.*;
 import com.girbola.controllers.main.*;
-import com.girbola.controllers.main.sql.WorkDirSQL;
 import com.girbola.events.*;
 import com.girbola.fileinfo.*;
 import com.girbola.controllers.operate.*;
@@ -14,6 +12,9 @@ import common.utils.*;
 import java.nio.file.*;
 import java.util.*;
 import javafx.beans.binding.*;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+import javafx.concurrent.Task;
 import javafx.event.*;
 import javafx.fxml.*;
 import javafx.scene.*;
@@ -36,33 +37,45 @@ public class AskEventDialogController {
    @FXML private ComboBox<String> user_cmb;
    @FXML private Label event_lbl;
    @FXML private Label location_lbl;
+   @FXML private Label workdir_status_lbl;
+   @FXML private TextArea duplicate_paths;
 	//@formatter:on
 
     private List<FileInfo> applyChanges(String workDir) {
         List<FileInfo> list = new ArrayList<>();
-        if (!event_cmb.getEditor().getText().isEmpty() || !location_cmb. getEditor().getText().isEmpty()) {
+        boolean hasEventOrLocation = !event_cmb.getEditor().getText().isEmpty()
+                || !location_cmb.getEditor().getText().isEmpty();
+        String user = user_cmb.getEditor().getText();
+        if (hasEventOrLocation || !user.isEmpty()) {
             for (Node selected_Node : model_dateFix.getSelectionModel().getSelectionList()) {
                 FileInfo fileInfo = (FileInfo) selected_Node.getUserData();
                 Messages.sprintf("selected_Node.getUserData Fileinfo: " + fileInfo);
 
-                if (!event_cmb.getEditor().getText().equals(fileInfo.getEvent())) {
+                if (hasEventOrLocation && !event_cmb.getEditor().getText().equals(fileInfo.getEvent())) {
                     fileInfo.setEvent(event_cmb.getEditor().getText());
+                    model_dateFix.getFolderInfo_full().setChanged(true);
                     Main.setChanged(true);
                 }
-                if (!location_cmb.getEditor().getText().equals(fileInfo.getLocation())) {
+                if (hasEventOrLocation && !location_cmb.getEditor().getText().equals(fileInfo.getLocation())) {
                     fileInfo.setLocation(location_cmb.getEditor().getText());
+                    model_dateFix.getFolderInfo_full().setChanged(true);
+                    Main.setChanged(true);
+                }
+                if (!user.isEmpty() && !user.equals(fileInfo.getUser())) {
+                    fileInfo.setUser(user);
+                    model_dateFix.getFolderInfo_full().setChanged(true);
                     Main.setChanged(true);
                 }
 
-                Path destPath = FileUtils.getFileNameDateWithEventAndLocation(fileInfo, workDir);
                 list.add(fileInfo);
-                if (!destPath.toString().equals(fileInfo.getDestination_Path())) {
-                    fileInfo.setWorkDir(workDir);
-                    fileInfo.setWorkDirDriveSerialNumber(Main.conf.getWorkDirSerialNumber());
-                    fileInfo.setDestination_Path(destPath.toString());
-                    fileInfo.setCopied(false);
-                    model_dateFix.getFolderInfo_full().setChanged(true);
-                    Main.setChanged(true);
+                if (hasEventOrLocation) {
+                    String previousDestination = fileInfo.getDestination_Path();
+                    Path destPath = FileUtils.getFileNameDateWithEventAndLocation(fileInfo, workDir);
+                    if (!destPath.toString().equals(previousDestination)) {
+                        fileInfo.setCopied(false);
+                        model_dateFix.getFolderInfo_full().setChanged(true);
+                        Main.setChanged(true);
+                    }
                 }
                 Messages.sprintf("Destination path would be: " + fileInfo.getDestination_Path());
             }
@@ -149,20 +162,26 @@ public class AskEventDialogController {
 
         apply_and_copy_btn.disableProperty().bind(Bindings.isEmpty(event_cmb.getEditor().textProperty())
                 .and(Bindings.isEmpty(location_cmb.getEditor().textProperty())));
-        // model_dateFix.getWorkDir_obs();
 
+        List<WorkDirSuggestions.Selection> selected = new ArrayList<>();
+        Set<String> selectedEvents = new LinkedHashSet<>();
+        Set<String> selectedLocations = new LinkedHashSet<>();
+        Set<String> selectedUsers = new LinkedHashSet<>();
         for (Node n : model_dateFix.getSelectionModel().getSelectionList()) {
             FileInfo fileInfo = (FileInfo) n.getUserData();
-            if (!fileInfo.getEvent().isEmpty()) {
-                model_dateFix.getObservableHandler().addIfExists(ObservabeleListType.EVENT.getType(),
-                        fileInfo.getEvent());
-            }
-            if (!fileInfo.getLocation().isEmpty()) {
-                model_dateFix.getObservableHandler().addIfExists(ObservabeleListType.LOCATION.getType(),
-                        fileInfo.getLocation());
-            }
+            selected.add(WorkDirSuggestions.Selection.from(fileInfo));
+            addValue(selectedEvents, fileInfo.getEvent());
+            addValue(selectedLocations, fileInfo.getLocation());
+            addValue(selectedUsers, fileInfo.getUser());
         }
-        AutoCompleteComboBoxListener<Object> objectAutoCompleteComboBoxListener = new AutoCompleteComboBoxListener<>(location_cmb);
+        ObservableList<String> events = FXCollections.observableArrayList(selectedEvents);
+        ObservableList<String> locations = FXCollections.observableArrayList(selectedLocations);
+        ObservableList<String> users = FXCollections.observableArrayList(selectedUsers);
+        event_cmb.setItems(events);
+        location_cmb.setItems(locations);
+        user_cmb.setItems(users);
+
+        new AutoCompleteComboBoxListener<>(location_cmb);
         GUI_Events.textField_file_listener(location_cmb.getEditor());
 
         new AutoCompleteComboBoxListener<>(event_cmb);
@@ -171,14 +190,67 @@ public class AskEventDialogController {
         new AutoCompleteComboBoxListener<>(user_cmb);
         GUI_Events.textField_file_listener(user_cmb.getEditor());
 
-        event_cmb.setItems(model_dateFix.getObservableHandler().getEvent_obs());
-        user_cmb.setItems(model_dateFix.getObservableHandler().getUser_obs());
-
-        WorkDirSQL workDirSQL = new WorkDirSQL(Paths.get(Main.conf.getWorkDir()));
-//        List<String> filesInfoList = workDirSQL.findDuplicatesByDateRange();
-
-
-
+        duplicate_paths.setVisible(false);
+        duplicate_paths.managedProperty().bind(duplicate_paths.visibleProperty());
+        workdir_status_lbl.setText(Main.bundle.getString("workdirLookupSearching"));
+        Path workDir = Paths.get(Main.conf.getWorkDir());
+        String databaseName = Main.conf.getWorkDir_db_fileName();
+        Task<WorkDirSuggestions.Result> lookup = new Task<>() {
+            @Override
+            protected WorkDirSuggestions.Result call() throws Exception {
+                return WorkDirSuggestions.search(workDir, databaseName, selected);
+            }
+        };
+        lookup.setOnSucceeded(event -> {
+            WorkDirSuggestions.Result result = lookup.getValue();
+            updateSuggestions(event_cmb, events, result.events(), selectedEvents);
+            updateSuggestions(location_cmb, locations, result.locations(), selectedLocations);
+            updateSuggestions(user_cmb, users, result.users(), selectedUsers);
+            List<String> details = new ArrayList<>();
+            if (!result.databaseFound()) {
+                workdir_status_lbl.setText(Main.bundle.getString("workdirDatabaseMissing"));
+            } else if (result.duplicates().isEmpty()) {
+                workdir_status_lbl.setText(Main.bundle.getString("workdirLookupComplete"));
+            } else {
+                workdir_status_lbl.setText(Main.bundle.getString("workdirIdenticalFiles"));
+                details.add(result.duplicates().stream()
+                        .map(match -> match.source() + " -> " + match.destination())
+                        .collect(java.util.stream.Collectors.joining(System.lineSeparator())));
+            }
+            if (!result.unreadableSources().isEmpty()) {
+                details.add(Main.bundle.getString("workdirUnreadableSources") + System.lineSeparator()
+                        + String.join(System.lineSeparator(), result.unreadableSources().stream().map(Path::toString).toList()));
+            }
+            if (!details.isEmpty()) {
+                duplicate_paths.setText(String.join(System.lineSeparator() + System.lineSeparator(), details));
+                duplicate_paths.setVisible(true);
+            }
+        });
+        lookup.setOnFailed(event -> {
+            Throwable error = lookup.getException();
+            Messages.sprintfError("Work directory lookup failed: " + error);
+            workdir_status_lbl.setText(Main.bundle.getString("workdirLookupFailed") + " " + error.getMessage());
+        });
+        Thread lookupThread = new Thread(lookup, "workdir-suggestions");
+        lookupThread.setDaemon(true);
+        lookupThread.start();
     }
 
+    private static void addValue(Set<String> values, String value) {
+        if (value != null && !value.isBlank()) {
+            values.add(value);
+        }
+    }
+
+    private static void updateSuggestions(ComboBox<String> combo, ObservableList<String> items,
+                                          List<String> suggestions, Set<String> selectedValues) {
+        String text = combo.getEditor().getText();
+        Set<String> combined = new LinkedHashSet<>(suggestions);
+        combined.addAll(selectedValues);
+        items.setAll(combined);
+        if (combo.getItems() != items) {
+            combo.setItems(items.filtered(value -> value.toLowerCase(Locale.ROOT).startsWith(text.toLowerCase(Locale.ROOT))));
+        }
+        combo.getEditor().setText(text);
+    }
 }

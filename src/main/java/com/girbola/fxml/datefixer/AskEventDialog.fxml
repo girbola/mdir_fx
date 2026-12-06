@@ -3,7 +3,7 @@
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
-<AnchorPane maxHeight="500.0" maxWidth="600.0" minHeight="150.0" minWidth="350.0" prefHeight="200.0" prefWidth="400.0"  xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.girbola.controllers.datefixer.AskEventDialogController">
+<AnchorPane maxHeight="600.0" maxWidth="800.0" minHeight="200.0" minWidth="350.0" prefHeight="300.0" prefWidth="500.0"  xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.girbola.controllers.datefixer.AskEventDialogController">
    <children>
       <VBox prefHeight="200.0" prefWidth="400.0" spacing="10.0" AnchorPane.bottomAnchor="0.0" AnchorPane.leftAnchor="0.0" AnchorPane.rightAnchor="0.0" AnchorPane.topAnchor="0.0">
          <children>
@@ -26,6 +26,8 @@
                   <ComboBox fx:id="user_cmb" editable="true" layoutX="110.0" layoutY="43.0" maxWidth="1.7976931348623157E308" promptText="User" GridPane.columnIndex="1" GridPane.rowIndex="2" />
                </children>
             </GridPane>
+            <Label fx:id="workdir_status_lbl" wrapText="true" />
+            <TextArea fx:id="duplicate_paths" editable="false" wrapText="true" prefRowCount="4" VBox.vgrow="ALWAYS" />
             <HBox alignment="BOTTOM_RIGHT" fillHeight="false" spacing="5.0" VBox.vgrow="ALWAYS">
                <children>
                   <Button fx:id="apply_btn" mnemonicParsing="false" onAction="#apply_btn_action" text="%apply" />
