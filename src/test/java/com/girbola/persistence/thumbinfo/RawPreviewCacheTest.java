@@ -16,10 +16,41 @@ import java.sql.ResultSet;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.HashMap;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class RawPreviewCacheTest {
+    @Test
+    void completesPartialMigrationWithoutReplacingExistingData() throws Exception {
+        try (Connection connection = DriverManager.getConnection("jdbc:sqlite::memory:");
+             Statement statement = connection.createStatement()) {
+            statement.execute("CREATE TABLE thumbinfo (id INTEGER PRIMARY KEY, filepath STRING UNIQUE NOT NULL, "
+                    + "BIGTHUMBNAIL BLOB)");
+            statement.execute("INSERT INTO thumbinfo(id, filepath, BIGTHUMBNAIL) VALUES (1, 'photo.dng', x'010203')");
+
+            ThumbInfoDao.prepareBigThumbnailCache(connection);
+            ThumbInfoDao.prepareBigThumbnailCache(connection);
+
+            Map<String, String> columns = new HashMap<>();
+            try (ResultSet result = statement.executeQuery("PRAGMA table_info(thumbinfo)")) {
+                while (result.next()) {
+                    columns.put(result.getString("name").toLowerCase(java.util.Locale.ROOT), result.getString("type"));
+                }
+            }
+            assertEquals("BLOB", columns.get("bigthumbnail"));
+            assertEquals("INTEGER", columns.get("bigthumbnail_size"));
+            assertEquals("TEXT", columns.get("bigthumbnail_modified"));
+            assertEquals("TEXT", columns.get("bigthumbnail_filekey"));
+            assertEquals("INTEGER", columns.get("bigthumbnail_version"));
+            try (ResultSet result = statement.executeQuery("SELECT BIGTHUMBNAIL FROM thumbinfo WHERE id = 1")) {
+                assertTrue(result.next());
+                assertArrayEquals(new byte[]{1, 2, 3}, result.getBytes(1));
+            }
+        }
+    }
+
     @Test
     void migratesOldTablePersistsAndInvalidatesCache(@TempDir Path directory) throws Exception {
         Path database = directory.resolve("thumbs.sqlite");
