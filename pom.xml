@@ -312,6 +312,7 @@
                             <mainClass>com.girbola/com.girbola.Launcher</mainClass>
                             <options>
                                 <option>--enable-native-access=javafx.graphics</option>
+                                <option>--enable-native-access=org.xerial.sqlitejdbc,com.sun.jna</option>
                                 <option>--enable-native-access=ALL-UNNAMED</option>
                             </options>
                             <!-- jlink: creates a trimmed custom runtime image (mvn javafx:jlink) -->

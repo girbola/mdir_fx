@@ -9,6 +9,9 @@ import com.girbola.controllers.main.tables.model.FolderInfo;
 import com.girbola.fileinfo.FileInfo;
 import com.girbola.messages.Messages;
 import com.girbola.misc.Misc;
+import common.utils.StylesheetUtils;
+import java.nio.file.Path;
+import java.util.List;
 import javafx.concurrent.Task;
 import javafx.event.EventHandler;
 import javafx.fxml.FXMLLoader;
@@ -18,11 +21,7 @@ import javafx.scene.SceneAntialiasing;
 import javafx.stage.Stage;
 import javafx.stage.WindowEvent;
 
-import java.nio.file.Path;
-import java.util.List;
-
 import static com.girbola.Main.bundle;
-import static com.girbola.Main.conf;
 
 public class ImportImages {
 
@@ -65,10 +64,13 @@ public class ImportImages {
 				}
 			}
 		});
-		Scene importImages_scene = new Scene(parent, Misc.getScreenBounds().getWidth(), Misc.getScreenBounds().getHeight() - 50, true,
-				SceneAntialiasing.BALANCED);
-		importImages_scene.getStylesheets().add(Main.class.getResource(conf.getThemePath() + MDir_Stylesheets_Constants.PALETTE.getType()).toExternalForm());
-		importImages_scene.getStylesheets().add(Main.class.getResource(conf.getThemePath() + MDir_Stylesheets_Constants.DATEFIXER.getType()).toExternalForm());
+		Scene importImages_scene = new Scene(parent, Misc.getScreenBounds().getWidth(), Misc.getScreenBounds().getHeight() - 50, true, SceneAntialiasing.BALANCED);
+
+		StylesheetUtils.applyStylesheets(
+                importImages_scene,
+                Main.conf.getThemePath(),
+		        MDir_Stylesheets_Constants.PALETTE,
+		        MDir_Stylesheets_Constants.DATEFIXER);
 
 		stage.setScene(importImages_scene);
 		stage.show();

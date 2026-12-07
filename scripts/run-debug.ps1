@@ -37,6 +37,5 @@ if (-not (Test-Path $moduleDepsDir)) {
 
 $modulePath = "$classesDir;$moduleDepsDir"
 Write-Step "Launching module com.girbola/com.girbola.Launcher"
-& java '--enable-native-access=javafx.graphics' '--enable-native-access=ALL-UNNAMED' '--module-path' $modulePath '-m' 'com.girbola/com.girbola.Launcher'
+& java '--enable-native-access=javafx.graphics' '--enable-native-access=org.xerial.sqlitejdbc,com.sun.jna' '--enable-native-access=ALL-UNNAMED' '--module-path' $modulePath '-m' 'com.girbola/com.girbola.Launcher'
 exit $LASTEXITCODE
-

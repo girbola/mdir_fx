@@ -1,5 +1,7 @@
 package com.girbola.messages;
 
+import common.utils.StylesheetUtils;
+
 import com.girbola.MDir_Stylesheets_Constants;
 import com.girbola.Main;
 import com.girbola.controllers.misc.Misc_GUI;
@@ -29,8 +31,9 @@ public class AlertDialog {
             stage.initOwner(window.getScene().getWindow());
             stage.initModality(Modality.WINDOW_MODAL);
             stage.setAlwaysOnTop(true);
-            scene.getStylesheets().add(Main.class.getResource(Main.conf.getThemePath() + MDir_Stylesheets_Constants.PALETTE.getType()).toExternalForm());
-            scene.getStylesheets().add(Main.class.getResource(Main.conf.getThemePath() + MDir_Stylesheets_Constants.MAINSTYLE.getType()).toExternalForm());
+            StylesheetUtils.applyStylesheets(scene, Main.conf.getThemePath(),
+                    MDir_Stylesheets_Constants.PALETTE,
+                    MDir_Stylesheets_Constants.MAINSTYLE);
 
             AlertDialogController alertDialogController = (AlertDialogController) loader.getController();
             alertDialogController.initialize(headerText, contentText, exit);

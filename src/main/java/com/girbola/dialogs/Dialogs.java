@@ -1,5 +1,7 @@
 package com.girbola.dialogs;
 
+import common.utils.StylesheetUtils;
+
 import com.girbola.MDir_Stylesheets_Constants;
 import com.girbola.Main;
 import com.girbola.messages.Messages;
@@ -48,9 +50,10 @@ public class Dialogs {
 		}
 		Messages.sprintf("createDialog_YesNoCancel width: " + dialog.getWidth());
 
-        dialogPane.getStylesheets().add(Main.class.getResource(Main.conf.getThemePath() + MDir_Stylesheets_Constants.PALETTE.getType()).toExternalForm());
-        dialogPane.getStylesheets().add(Main.class.getResource(Main.conf.getThemePath() + MDir_Stylesheets_Constants.MAINSTYLE.getType()).toExternalForm());
-		dialogPane.getStylesheets().add(Main.class.getResource(Main.conf.getThemePath() + MDir_Stylesheets_Constants.DIALOGS.getType()).toExternalForm());
+        StylesheetUtils.applyStylesheets(dialogPane.getStylesheets(), Main.conf.getThemePath(),
+                MDir_Stylesheets_Constants.PALETTE,
+                MDir_Stylesheets_Constants.MAINSTYLE,
+                MDir_Stylesheets_Constants.DIALOGS);
 
 		// dialogPane.getStyleClass().add("dialogPane");
 		dialogPane.setContentText(contentText);
@@ -68,9 +71,10 @@ public class Dialogs {
 		Dialog<ButtonType> dialog = new Dialog<>();
 		DialogPane dialogPane = new DialogPane();
 		Messages.sprintf("width: " + dialog.getWidth());
-        dialogPane.getStylesheets().add(Main.class.getResource(Main.conf.getThemePath() + MDir_Stylesheets_Constants.PALETTE.getType()).toExternalForm());
-        dialogPane.getStylesheets().add(Main.class.getResource(Main.conf.getThemePath() + MDir_Stylesheets_Constants.MAINSTYLE.getType()).toExternalForm());
-		dialogPane.getStylesheets().add(Main.class.getResource(Main.conf.getThemePath() + MDir_Stylesheets_Constants.DIALOGS.getType()).toExternalForm());
+        StylesheetUtils.applyStylesheets(dialogPane.getStylesheets(), Main.conf.getThemePath(),
+                MDir_Stylesheets_Constants.PALETTE,
+                MDir_Stylesheets_Constants.MAINSTYLE,
+                MDir_Stylesheets_Constants.DIALOGS);
 
         dialog.setDialogPane(dialogPane);
 		// dialogPane.getStyleClass().add("dialogPane");

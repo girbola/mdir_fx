@@ -6,9 +6,9 @@ public final class ThemeStyles {
     private ThemeStyles() {
     }
 
-    public static String buttons() {
-        String path = Main.conf.getThemePath() + "buttons.css";
-        return Objects.requireNonNull(Main.class.getResource(path), "Missing button stylesheet: " + path)
+    public static String controls() {
+        String path = Main.conf.getThemePath() + "controls.css";
+        return Objects.requireNonNull(Main.class.getResource(path), "Missing controls stylesheet: " + path)
                 .toExternalForm();
     }
 }

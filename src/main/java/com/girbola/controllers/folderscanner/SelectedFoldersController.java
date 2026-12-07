@@ -357,19 +357,18 @@ public class SelectedFoldersController {
                     Path currentFile = mediaFiles.next();
                     Optional<FileInfo> fileInfo = FileInfoUtils.findFileInfo(currentFile, fileInfoList);
                     if (fileInfo != null && fileInfo.isPresent()) {
-                        Messages.sprintf("FileInfo already exists for: " + currentFile);
+                        //Messages.sprintf("FileInfo already exists for: " + currentFile);
                         existsFileInfos.add(fileInfo.get());
                     } else {
                         FileInfo newFileInfo = FileInfoUtils.createFileInfo(currentFile);
                         if (newFileInfo != null) {
                             existsFileInfos.add(newFileInfo);
                             folderInfo.setChanged(true);
-                            Messages.sprintf("FileInfo does not exist for: " + currentFile);
+                            Messages.sprintf("[DEBUG] FileInfo - adding new: " + currentFile);
                         } else {
                             Messages.sprintfError("Could not create fileinfo: " + currentFile);
                         }
                     }
-                    Messages.sprintf("*** ended folderFile: " + currentFile);
                 }
             } else {
                 Messages.sprintfError("Cannot find correct folderinfo: " + updateFile);

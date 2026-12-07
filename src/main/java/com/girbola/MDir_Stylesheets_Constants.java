@@ -8,6 +8,7 @@ public enum MDir_Stylesheets_Constants {
 	DATEFIXER("dateFixer.css"),
 	DIALOGS("dialogs.css"),
     MAINSTYLE("mainStyle.css"),
+    CONTROLS("controls.css"),
 	PALETTE("palette.css");
 	//======== Styling CSS file names============ ENDS
 	

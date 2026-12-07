@@ -1,5 +1,7 @@
 package com.girbola.controllers.main.options;
 
+import common.utils.StylesheetUtils;
+
 import com.girbola.MDir_Stylesheets_Constants;
 import com.girbola.Main;
 import com.girbola.controllers.main.sql.ConfigurationSQLHandler;
@@ -37,8 +39,9 @@ public class OptionsComponent {
         stage_opt.setAlwaysOnTop(true);
 
         Scene scene_opt = new Scene(parent);
-        scene_opt.getStylesheets().add(Main.class.getResource(Main.conf.getThemePath() + MDir_Stylesheets_Constants.PALETTE.getType()).toExternalForm());
-        scene_opt.getStylesheets().add(Main.class.getResource(Main.conf.getThemePath() + MDir_Stylesheets_Constants.MAINSTYLE.getType()).toExternalForm());
+        StylesheetUtils.applyStylesheets(scene_opt, Main.conf.getThemePath(),
+                MDir_Stylesheets_Constants.PALETTE,
+                MDir_Stylesheets_Constants.MAINSTYLE);
 
         stage_opt.setScene(scene_opt);
         stage_opt.setOnCloseRequest(closeEvent -> {

@@ -2,17 +2,25 @@ package com.girbola.messages.customdialogs;
 
 import com.girbola.MDir_Stylesheets_Constants;
 import com.girbola.Main;
-import com.girbola.controllers.folderscanner.ModelFolderScanner;
-import com.girbola.drive.DriveInfo;
 import com.girbola.drive.DriveScanner;
-import com.girbola.messages.Messages;
-import java.net.URL;
+import common.utils.StylesheetUtils;
 import java.nio.file.Path;
 import java.util.List;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
-import javafx.scene.control.*;
-import javafx.scene.layout.*;
+import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.Dialog;
+import javafx.scene.control.DialogPane;
+import javafx.scene.control.Label;
+import javafx.scene.control.ProgressIndicator;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.Tooltip;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
 
@@ -128,20 +136,12 @@ public class DisconnectedDrivesDialog extends Dialog<ButtonType> {
         dialogPane.setContent(root);
         dialogPane.getStyleClass().add("disconnected-drives-dialog");
 
-        URL paletteUrl = Main.class.getResource(Main.conf.getThemePath() + MDir_Stylesheets_Constants.PALETTE.getType());
-        if (paletteUrl != null) {
-            dialogPane.getStylesheets().add(paletteUrl.toExternalForm());
-        }
-
-        URL mainStyleUrl = Main.class.getResource(Main.conf.getThemePath() + MDir_Stylesheets_Constants.MAINSTYLE.getType());
-        if (mainStyleUrl != null) {
-            dialogPane.getStylesheets().add(mainStyleUrl.toExternalForm());
-        }
-
-        URL dialogsStyleUrl = Main.class.getResource(Main.conf.getThemePath() + MDir_Stylesheets_Constants.DIALOGS.getType());
-        if (dialogsStyleUrl != null) {
-            dialogPane.getStylesheets().add(dialogsStyleUrl.toExternalForm());
-        }
+        StylesheetUtils.applyStylesheets(
+                dialogPane.getStylesheets(),
+                Main.conf.getThemePath(),
+                MDir_Stylesheets_Constants.PALETTE,
+                MDir_Stylesheets_Constants.MAINSTYLE,
+                MDir_Stylesheets_Constants.DIALOGS);
 
         ButtonType retryButtonType = new ButtonType("Retry", ButtonBar.ButtonData.OK_DONE);
         dialogPane.getButtonTypes().addAll(ButtonType.CANCEL, retryButtonType);

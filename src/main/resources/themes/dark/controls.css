@@ -1,5 +1,5 @@
 @import "palette.css";
-@import "../shared/buttons.css";
+@import "../shared/shared.css";
 
 .button {
     -mdir-button-background: -color-button-background;

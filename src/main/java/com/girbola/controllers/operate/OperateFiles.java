@@ -1,5 +1,8 @@
 package com.girbola.controllers.operate;
 
+import common.utils.StylesheetUtils;
+import com.girbola.MDir_Stylesheets_Constants;
+
 import com.girbola.*;
 import com.girbola.controllers.main.*;
 import com.girbola.controllers.main.sql.WorkDirSQL;
@@ -65,9 +68,9 @@ public class OperateFiles {
             previousScene = Main.sceneManager.getWindow().getScene();
             previousCloseHandler = Main.sceneManager.getWindow().getOnCloseRequest();
             Scene operateScene = new Scene(parent);
-            operateScene.getStylesheets().add(Main.class.getResource(Main.conf.getThemePath() + MDir_Stylesheets_Constants.PALETTE.getType()).toExternalForm());
-            operateScene.getStylesheets()
-                    .add(Main.class.getResource(Main.conf.getThemePath() + MDir_Stylesheets_Constants.MAINSTYLE.getType()).toExternalForm());
+            StylesheetUtils.applyStylesheets(operateScene, Main.conf.getThemePath(),
+                    MDir_Stylesheets_Constants.PALETTE,
+                    MDir_Stylesheets_Constants.MAINSTYLE);
             Platform.runLater(() -> {
                 Main.sceneManager.getWindow().setScene(operateScene);
             });

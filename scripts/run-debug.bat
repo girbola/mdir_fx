@@ -27,7 +27,6 @@ if not exist "%MODULE_DEPS_DIR%" (
 )
 
 echo [debug] Launching module com.girbola/com.girbola.Launcher
-java --enable-native-access=javafx.graphics --enable-native-access=ALL-UNNAMED --module-path "%CLASSES_DIR%;%MODULE_DEPS_DIR%" -m com.girbola/com.girbola.Launcher
+java --enable-native-access=javafx.graphics --enable-native-access=org.xerial.sqlitejdbc,com.sun.jna --enable-native-access=ALL-UNNAMED --module-path "%CLASSES_DIR%;%MODULE_DEPS_DIR%" -m com.girbola/com.girbola.Launcher
 set "EXIT_CODE=%ERRORLEVEL%"
 endlocal & exit /b %EXIT_CODE%
-

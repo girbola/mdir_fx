@@ -5,14 +5,27 @@ import com.girbola.MDir_Stylesheets_Constants;
 import com.girbola.Main;
 import com.girbola.concurrency.ConcurrencyUtils;
 import com.girbola.controllers.main.ModelMain;
-import com.girbola.controllers.main.tables.model.FolderInfo;
 import com.girbola.controllers.main.tables.FolderInfoUtils;
-import com.girbola.fileinfo.FileInfo;
-import com.girbola.utils.FileInfoUtils;
+import com.girbola.controllers.main.tables.model.FolderInfo;
 import com.girbola.controllers.move.MoveController;
+import com.girbola.fileinfo.FileInfo;
 import com.girbola.messages.Messages;
 import com.girbola.misc.Misc;
 import com.girbola.persistence.folderinfo.FolderInfoDao;
+import com.girbola.utils.FileInfoUtils;
+import common.utils.StylesheetUtils;
+import java.io.File;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Map.Entry;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
 import javafx.collections.FXCollections;
@@ -30,15 +43,6 @@ import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import javafx.stage.WindowEvent;
 import javafx.util.StringConverter;
-
-import java.io.File;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.util.*;
-import java.util.Map.Entry;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 
 import static com.girbola.Main.bundle;
 import static com.girbola.messages.Messages.sprintf;
@@ -80,8 +84,12 @@ public class FileOperationsController {
 			moveController.init(model_main, model_datefix);
 
 			Scene scene = new Scene(parent);
-			scene.getStylesheets().add(Main.class.getResource(Main.conf.getThemePath() + MDir_Stylesheets_Constants.PALETTE.getType()).toExternalForm());
-			scene.getStylesheets().add(Main.class.getResource(Main.conf.getThemePath() + MDir_Stylesheets_Constants.DATEFIXER.getType()).toExternalForm());
+			StylesheetUtils.applyStylesheets(
+                    scene,
+                    Main.conf.getThemePath(),
+			        MDir_Stylesheets_Constants.PALETTE,
+			        MDir_Stylesheets_Constants.DATEFIXER);
+
 			Stage stage = new Stage();
 			stage.setScene(scene);
 			stage.show();

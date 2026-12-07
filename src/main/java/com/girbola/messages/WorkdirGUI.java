@@ -1,5 +1,8 @@
 package com.girbola.messages;
 
+import common.utils.StylesheetUtils;
+import com.girbola.MDir_Stylesheets_Constants;
+
 import com.girbola.Main;
 import com.girbola.utils.WorkdirUtils;
 import common.utils.OSHI_Utils;
@@ -52,7 +55,8 @@ public class WorkdirGUI {
 
     private static void workdirConnection() {
         dialog = new Dialog<>();
-        dialog.getDialogPane().getStylesheets().add(com.girbola.ThemeStyles.buttons());
+        StylesheetUtils.applyStylesheets(dialog.getDialogPane().getStylesheets(), Main.conf.getThemePath(),
+                MDir_Stylesheets_Constants.PALETTE, MDir_Stylesheets_Constants.CONTROLS);
         Messages.sprintf("workdirConnection DIALOG: " + dialog);
         dialog.setTitle("Workdir is not connected");
         //dialog.setContentText(bundle.getString("workDirHasNotConnected"));

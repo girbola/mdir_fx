@@ -3,15 +3,12 @@ package com.girbola.controllers.main;
 
 import com.girbola.MDir_Stylesheets_Constants;
 import com.girbola.Main;
-import com.girbola.controllers.folderscanner.FolderScannerController;
 import com.girbola.controllers.main.options.OptionsComponent;
 import com.girbola.controllers.main.tables.DuplicateStatistics;
 import com.girbola.controllers.main.tables.model.FolderInfo;
 import com.girbola.controllers.workdir.WorkDirController;
-import com.girbola.media.collector.Collector;
 import com.girbola.messages.Messages;
-import com.girbola.misc.Misc;
-import java.io.IOException;
+import common.utils.StylesheetUtils;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import javafx.application.Platform;
@@ -29,7 +26,6 @@ import javafx.stage.Stage;
 import static com.girbola.Main.bundle;
 import static com.girbola.Main.conf;
 import static com.girbola.messages.Messages.sprintf;
-import static com.girbola.messages.Messages.warningText;
 
 public class BottomController {
 
@@ -67,7 +63,12 @@ public class BottomController {
                 WorkDirController workdirController = (WorkDirController) loader.getController();
                 workdirController.init(model_main);
                 Scene scene = new Scene(parent);
-                scene.getStylesheets().add(com.girbola.ThemeStyles.buttons());
+                StylesheetUtils.applyStylesheets(
+                        scene,
+                        Main.conf.getThemePath(),
+                        MDir_Stylesheets_Constants.PALETTE,
+                        MDir_Stylesheets_Constants.CONTROLS);
+
                 Stage stage = new Stage();
                 stage.setScene(scene);
                 stage.show();

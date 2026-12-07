@@ -5,13 +5,21 @@ import com.girbola.MDir_Stylesheets_Constants;
 import com.girbola.Main;
 import com.girbola.concurrency.ConcurrencyUtils;
 import com.girbola.messages.html.HTMLClass;
+import common.utils.StylesheetUtils;
+import java.util.Optional;
 import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
 import javafx.geometry.Pos;
-import javafx.scene.control.*;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Alert.AlertType;
+import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar.ButtonData;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.Dialog;
+import javafx.scene.control.DialogPane;
+import javafx.scene.control.Label;
+import javafx.scene.control.TextArea;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.BorderPane;
@@ -20,10 +28,9 @@ import javafx.scene.text.Text;
 import javafx.scene.text.TextFlow;
 import javafx.stage.Stage;
 
-import java.net.URL;
-import java.util.Optional;
-
-import static com.girbola.Main.*;
+import static com.girbola.Main.DEBUG;
+import static com.girbola.Main.DEBUG_CONF;
+import static com.girbola.Main.conf;
 import static com.girbola.controllers.misc.Misc_GUI.fastExit;
 
 /**
@@ -47,20 +54,10 @@ public class Messages {
         DialogPane dialogPane = new DialogPane();
         dialog.setDialogPane(dialogPane);
 
-        URL paletteUrl = Main.class.getResource(Main.conf.getThemePath() + MDir_Stylesheets_Constants.PALETTE.getType());
-        if (paletteUrl != null) {
-            dialogPane.getStylesheets().add(paletteUrl.toExternalForm());
-        }
-
-        URL mainStyleUrl = Main.class.getResource(Main.conf.getThemePath() + MDir_Stylesheets_Constants.MAINSTYLE.getType());
-        if (mainStyleUrl != null) {
-            dialogPane.getStylesheets().add(mainStyleUrl.toExternalForm());
-        }
-
-        URL dialogsStyleUrl = Main.class.getResource(Main.conf.getThemePath() + MDir_Stylesheets_Constants.DIALOGS.getType());
-        if (dialogsStyleUrl != null) {
-            dialogPane.getStylesheets().add(dialogsStyleUrl.toExternalForm());
-        }
+        StylesheetUtils.applyStylesheets(dialogPane.getStylesheets(), conf.getThemePath(),
+                MDir_Stylesheets_Constants.PALETTE,
+                MDir_Stylesheets_Constants.MAINSTYLE,
+                MDir_Stylesheets_Constants.DIALOGS);
         return dialog;
     }
 
@@ -115,21 +112,11 @@ public class Messages {
     public static Alert createAlert(AlertType alertType) {
         Alert alert = new Alert(alertType);
         DialogPane dialogPane = alert.getDialogPane();
-        try {
-            URL paletteUrl = Main.class.getResource(conf.getThemePath() + MDir_Stylesheets_Constants.PALETTE.getType());
-            if (paletteUrl != null) {
-                dialogPane.getStylesheets().add(paletteUrl.toExternalForm());
-            }
-            String stylesheetPath = conf.getThemePath() + MDir_Stylesheets_Constants.DIALOGS.getType();
-            URL resourceUrl = Main.class.getResource(stylesheetPath);
-            if (resourceUrl != null) {
-                dialogPane.getStylesheets().add(resourceUrl.toExternalForm());
-            } else {
-                sprintf("Warning: Could not load stylesheet from path: " + stylesheetPath);
-            }
-        } catch (Exception e) {
-            sprintf("Error loading stylesheet: " + e.getMessage());
-        }
+        StylesheetUtils.applyStylesheets(
+                dialogPane.getStylesheets(),
+                conf.getThemePath(),
+                MDir_Stylesheets_Constants.PALETTE,
+                MDir_Stylesheets_Constants.DIALOGS);
         dialogPane.getStyleClass().add("alertDiag");
         return alert;
     }
@@ -219,8 +206,9 @@ public class Messages {
             Alert alert = new Alert(AlertType.WARNING);
             DialogPane dialogPane = alert.getDialogPane();
             dialogPane.setContentText(message);
-            dialogPane.getStylesheets().add(Main.class.getResource(conf.getThemePath() + MDir_Stylesheets_Constants.PALETTE.getType()).toExternalForm());
-            dialogPane.getStylesheets().add(Main.class.getResource(conf.getThemePath() + MDir_Stylesheets_Constants.MAINSTYLE.getType()).toExternalForm());
+            StylesheetUtils.applyStylesheets(dialogPane.getStylesheets(), Main.conf.getThemePath(),
+                    MDir_Stylesheets_Constants.PALETTE,
+                    MDir_Stylesheets_Constants.MAINSTYLE);
             dialogPane.setHeaderText("");
 
             dialogPane.getStyleClass().add("alertDiag");
@@ -327,18 +315,10 @@ public class Messages {
         sprintf("warningText_title: " + message + " alertType: " + alertType.toString());
         Alert alert = new Alert(alertType);
         DialogPane dialogPane = alert.getDialogPane();
-        URL paletteUrl = Main.class.getResource(conf.getThemePath() + MDir_Stylesheets_Constants.PALETTE.getType());
-        if (paletteUrl != null) {
-            dialogPane.getStylesheets().add(paletteUrl.toExternalForm());
-        }
-        URL mainStyleUrl = Main.class.getResource(conf.getThemePath() + MDir_Stylesheets_Constants.MAINSTYLE.getType());
-        if (mainStyleUrl != null) {
-            dialogPane.getStylesheets().add(mainStyleUrl.toExternalForm());
-        }
-        URL dialogsStyleUrl = Main.class.getResource(conf.getThemePath() + MDir_Stylesheets_Constants.DIALOGS.getType());
-        if (dialogsStyleUrl != null) {
-            dialogPane.getStylesheets().add(dialogsStyleUrl.toExternalForm());
-        }
+        StylesheetUtils.applyStylesheets(dialogPane.getStylesheets(), conf.getThemePath(),
+                MDir_Stylesheets_Constants.PALETTE,
+                MDir_Stylesheets_Constants.MAINSTYLE,
+                MDir_Stylesheets_Constants.DIALOGS);
         dialogPane.getStyleClass().add("alertDiag");
         dialogPane.setHeaderText(null);
         dialogPane.setContentText(message);

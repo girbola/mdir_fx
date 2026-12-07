@@ -67,13 +67,13 @@ Use this software carefully, especially when working with important media files.
 
 ## Compiling the Project
 
-### Button styling
+### Control styling
 
-`src/main/resources/themes/shared/buttons.css` defines the common JavaFX
+`src/main/resources/themes/shared/shared.css` defines the common JavaFX
 `.button` appearance and states. Dark button colors are defined in
-`themes/dark/palette.css`; light button colors are in `themes/light/buttons.css`.
-Screen stylesheets import their theme's `buttons.css`; new windows should load
-it as well.
+`themes/dark/palette.css`; light button colors are in `themes/light/controls.css`.
+Screen stylesheets import their theme's `controls.css`; new windows should load
+it as well. Controls without application-specific rules use the JavaFX defaults.
 
 Add the `primary` or `destructive` style class for a reusable variant. For a
 screen-specific appearance, add another class and override only the needed
@@ -89,6 +89,14 @@ Java styles still contain their own colors.
 
 - JavaJDK 24+
 - JavaFX 26+
+
+For an IntelliJ modular application run, add the following VM options to the
+run configuration to allow JavaFX, SQLite, and JNA to load native libraries:
+
+```text
+--enable-native-access=javafx.graphics,org.xerial.sqlitejdbc,com.sun.jna
+--enable-native-access=ALL-UNNAMED
+```
 
 ### IntelliJ IDEA Module Configuration
 

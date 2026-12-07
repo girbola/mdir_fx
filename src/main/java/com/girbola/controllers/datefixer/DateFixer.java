@@ -6,11 +6,11 @@ import com.girbola.Main;
 import com.girbola.controllers.loading.LoadingProcessTask;
 import com.girbola.controllers.main.ModelMain;
 import com.girbola.controllers.main.tables.model.FolderInfo;
-import com.girbola.controllers.viewimages.ViewImages;
-import com.girbola.fileinfo.FileInfo;
 import com.girbola.messages.Messages;
 import com.girbola.misc.Misc;
-import common.utils.FileUtils;
+import common.utils.StylesheetUtils;
+import java.nio.file.Path;
+import java.util.concurrent.ExecutionException;
 import javafx.application.Platform;
 import javafx.collections.ObservableList;
 import javafx.concurrent.Task;
@@ -19,13 +19,7 @@ import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.input.KeyCode;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
-
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.util.concurrent.ExecutionException;
 
 import static com.girbola.Main.bundle;
 import static com.girbola.Main.conf;
@@ -98,10 +92,11 @@ public class DateFixer extends Task<Void> {
 //                });
 
                 sprintf("conf.getThemePath(): " + conf.getThemePath());
-                scene_dateFixer.getStylesheets().add(
-                        Main.class.getResource(conf.getThemePath() + MDir_Stylesheets_Constants.PALETTE.getType()).toExternalForm());
-                scene_dateFixer.getStylesheets().add(
-                        Main.class.getResource(conf.getThemePath() + MDir_Stylesheets_Constants.DATEFIXER.getType()).toExternalForm());
+                StylesheetUtils.applyStylesheets(
+                        scene_dateFixer,
+                        conf.getThemePath(),
+                        MDir_Stylesheets_Constants.PALETTE,
+                        MDir_Stylesheets_Constants.DATEFIXER);
 
                 Main.sceneManager.setScene_dateFixer(scene_dateFixer);
                 Main.sceneManager.getWindow().setScene(Main.sceneManager.getScene_dateFixer());

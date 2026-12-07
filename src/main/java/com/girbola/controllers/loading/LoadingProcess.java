@@ -1,11 +1,11 @@
 package com.girbola.controllers.loading;
 
 
-
 import com.girbola.MDir_Stylesheets_Constants;
 import com.girbola.Main;
 import com.girbola.messages.Messages;
 import com.girbola.misc.Misc;
+import common.utils.StylesheetUtils;
 import java.io.IOException;
 import java.net.URL;
 import java.util.logging.Level;
@@ -21,6 +21,7 @@ import javafx.scene.control.ProgressBar;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import javafx.util.Duration;
+
 import static com.girbola.Main.bundle;
 import static com.girbola.messages.Messages.sprintf;
 
@@ -112,9 +113,11 @@ public class LoadingProcess {
     }
 
     private static void setupLoadingScene() {
-        // Add stylesheet
-        String stylesheetPath = Main.conf.getThemePath() + MDir_Stylesheets_Constants.MAINSTYLE.getType();
-        loadingScene.getStylesheets().add(LoadingProcess.class.getResource(stylesheetPath).toExternalForm());
+        StylesheetUtils.applyStylesheets(
+                loadingScene,
+                Main.conf.getThemePath(),
+                MDir_Stylesheets_Constants.PALETTE,
+                MDir_Stylesheets_Constants.MAINSTYLE);
 
         // Store initial position
         xOffset = loadingStage.getX();

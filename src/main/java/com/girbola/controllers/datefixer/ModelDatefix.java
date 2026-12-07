@@ -1,16 +1,17 @@
 
 package com.girbola.controllers.datefixer;
 
+import com.girbola.MDir_Stylesheets_Constants;
 import com.girbola.Main;
 import com.girbola.concurrency.ConcurrencyUtils;
-import com.girbola.controllers.datefixer.utils.DateFix_Utils;
 import com.girbola.controllers.datefixer.table.EXIF_Data_Selector;
 import com.girbola.controllers.datefixer.utils.DateFixGuiUtils;
+import com.girbola.controllers.datefixer.utils.DateFix_Utils;
 import com.girbola.controllers.datefixer.utils.MetadataField;
 import com.girbola.controllers.main.ModelMain;
 import com.girbola.controllers.main.sql.WorkDirSQL;
-import com.girbola.controllers.main.tables.model.FolderInfo;
 import com.girbola.controllers.main.tables.FolderInfoUtils;
+import com.girbola.controllers.main.tables.model.FolderInfo;
 import com.girbola.dialogs.Dialogs;
 import com.girbola.fileinfo.FileInfo;
 import com.girbola.messages.Messages;
@@ -20,8 +21,20 @@ import com.girbola.thumbinfo.ThumbInfo;
 import common.utils.Conversion;
 import common.utils.FileNameParseUtils;
 import common.utils.FileUtils;
+import common.utils.StylesheetUtils;
 import common.utils.date.DateUtils;
-import java.util.*;
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.sql.Connection;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Optional;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.atomic.AtomicBoolean;
 import javafx.application.Platform;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.SimpleBooleanProperty;
@@ -29,7 +42,14 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.concurrent.Task;
 import javafx.scene.Node;
-import javafx.scene.control.*;
+import javafx.scene.Scene;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.Dialog;
+import javafx.scene.control.Label;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.TableView;
+import javafx.scene.control.TextField;
 import javafx.scene.layout.AnchorPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.TilePane;
@@ -38,18 +58,13 @@ import javafx.stage.Stage;
 import javafx.stage.Window;
 import javafx.stage.WindowEvent;
 
-import java.io.File;
-import java.io.IOException;
-import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.sql.Connection;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.atomic.AtomicBoolean;
-
 import static com.girbola.Main.bundle;
+import static com.girbola.Main.conf;
 import static com.girbola.Main.simpleDates;
-import static com.girbola.messages.Messages.*;
+import static com.girbola.messages.Messages.errorSmth;
+import static com.girbola.messages.Messages.sprintf;
+import static com.girbola.messages.Messages.sprintfError;
+import static com.girbola.messages.Messages.warningText;
 
 
 public class ModelDatefix extends DateFixerModel {
@@ -108,7 +123,7 @@ public class ModelDatefix extends DateFixerModel {
     public ModelDatefix(ModelMain model_Main, Path aCurrentFolderPath) {
         this.currentFolderPath = aCurrentFolderPath;
         this.model_Main = model_Main;
-        this.connection = FileInfoSqlConnectionFactory.connectToDatabase(currentFolderPath, Main.conf.getMdir_db_fileName());
+        this.connection = FileInfoSqlConnectionFactory.connectToDatabase(currentFolderPath, conf.getMdir_db_fileName());
     }
 
     public void instantiateRenderVisibleNodes() {
@@ -461,7 +476,7 @@ public class ModelDatefix extends DateFixerModel {
         }
 
 
-        if (Main.conf.isSavingThumb()) {
+        if (conf.isSavingThumb()) {
 
             Main.setProcessCancelled(true);
             getRenderVisibleNode().stopTimeLine();
@@ -537,7 +552,11 @@ public class ModelDatefix extends DateFixerModel {
         getSelectionModel().clearAll(tilePane);
         selector_exec.shutdownNow();
         Platform.runLater(() -> {
-            Main.sceneManager.getWindow().setScene(Main.sceneManager.getScene_main());
+            Scene sceneMain = Main.sceneManager.getScene_main();
+            Main.sceneManager.getWindow().setScene(sceneMain);
+            StylesheetUtils.applyStylesheets(sceneMain, conf.getThemePath(),
+                    MDir_Stylesheets_Constants.PALETTE,
+                    MDir_Stylesheets_Constants.MAINSTYLE);
             Messages.sprintf("Changing back to main");
         });
 

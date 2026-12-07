@@ -1,21 +1,32 @@
 package com.girbola.styles;
 
+import common.utils.StylesheetUtils;
 import javafx.application.Platform;
+import javafx.beans.property.SimpleStringProperty;
 import javafx.css.PseudoClass;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.DialogPane;
 import javafx.scene.control.Label;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
 import javafx.scene.layout.HBox;
 import javafx.scene.paint.Color;
+import javafx.stage.Stage;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.Objects;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
+import java.util.logging.Handler;
+import java.util.logging.LogRecord;
+import java.util.logging.Logger;
 
+import static com.girbola.MDir_Stylesheets_Constants.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class ButtonStylesTest {
@@ -32,6 +43,76 @@ class ButtonStylesTest {
                 throw alreadyStarted;
             }
         }
+    }
+
+    @Test
+    void mainSceneRetainsPaletteWhenReturningFromDateFixer() throws Exception {
+        FutureTask<Void> task = new FutureTask<>(() -> {
+            Logger cssLogger = Logger.getLogger("javafx.scene.CssStyleHelper");
+            List<String> warnings = new ArrayList<>();
+            Handler handler = new Handler() {
+                @Override public void publish(LogRecord record) { warnings.add(record.getMessage()); }
+                @Override public void flush() {}
+                @Override public void close() {}
+            };
+            cssLogger.addHandler(handler);
+            Platform.setImplicitExit(false);
+            Stage stage = new Stage();
+            try {
+                TableView<String> table = new TableView<>();
+                TableColumn<String, String> column = new TableColumn<>("Name");
+                column.setCellValueFactory(value -> new SimpleStringProperty(value.getValue()));
+                table.getColumns().add(column);
+                table.getItems().add("Test");
+                HBox mainRoot = new HBox(table);
+                Scene mainScene = new Scene(mainRoot);
+                StylesheetUtils.applyStylesheets(mainScene, "/themes/dark/", PALETTE, MAINSTYLE);
+                HBox dateRoot = new HBox(new Button("Date"));
+                Scene dateScene = new Scene(dateRoot);
+                StylesheetUtils.applyStylesheets(dateScene, "/themes/dark/", PALETTE, DATEFIXER);
+
+                stage.setScene(mainScene);
+                stage.show();
+                mainRoot.applyCss();
+                mainRoot.layout();
+                stage.setScene(dateScene);
+                dateRoot.applyCss();
+                stage.setScene(mainScene);
+                StylesheetUtils.applyStylesheets(mainScene, "/themes/dark/", PALETTE, MAINSTYLE);
+                mainRoot.applyCss();
+                mainRoot.layout();
+
+                assertEquals(2, mainScene.getStylesheets().size());
+                assertEquals(List.of(), warnings);
+            } finally {
+                stage.close();
+                cssLogger.removeHandler(handler);
+            }
+            return null;
+        });
+        Platform.runLater(task);
+        task.get(20, TimeUnit.SECONDS);
+    }
+
+    @Test
+    void directActionUsesDefinedDarkPaletteColor() throws Exception {
+        FutureTask<Void> task = new FutureTask<>(() -> {
+            Button button = new Button("Test");
+            button.getStyleClass().addAll("action-button", "direct-action");
+            HBox root = new HBox(button);
+            Scene scene = new Scene(root);
+            scene.getStylesheets().add(Objects.requireNonNull(
+                    getClass().getResource("/themes/dark/dateFixer.css")).toExternalForm());
+            root.setStyle("-color-direct-action: #123456;");
+            root.applyCss();
+            assertEquals(Color.web("#123456"), button.getBackground().getFills().get(0).getFill());
+            root.setStyle("");
+            root.applyCss();
+            assertEquals(Color.web("#2b3038"), button.getBackground().getFills().get(0).getFill());
+            return null;
+        });
+        Platform.runLater(task);
+        task.get(20, TimeUnit.SECONDS);
     }
 
     @Test
@@ -117,7 +198,7 @@ class ButtonStylesTest {
     void screenStylesheetsImportTheSharedDefaults() throws Exception {
         FutureTask<Void> task = new FutureTask<>(() -> {
             for (String theme : new String[]{"dark", "light"}) {
-                for (String stylesheet : new String[]{"buttons.css", "mainStyle.css", "dateFixer.css",
+                for (String stylesheet : new String[]{"controls.css", "mainStyle.css", "dateFixer.css",
                         "dialogs.css", "vlcPlayer.css"}) {
                     Button button = new Button("Test");
                     HBox root = new HBox(button);
@@ -162,7 +243,7 @@ class ButtonStylesTest {
             HBox root = new HBox(pane);
             new Scene(root);
             pane.getStylesheets().add(Objects.requireNonNull(
-                    getClass().getResource("/themes/dark/buttons.css")).toExternalForm());
+                    getClass().getResource("/themes/dark/controls.css")).toExternalForm());
             root.applyCss();
             assertEquals(Color.web("#343a42"), button.getBackground().getFills().get(0).getFill());
             pane.setStyle("-color-button-background: #654321;");

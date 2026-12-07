@@ -18,6 +18,7 @@ import com.girbola.messages.Messages;
 import com.girbola.misc.Misc;
 import com.girbola.persistence.thumbinfo.ThumbInfoDao;
 import com.girbola.utils.FileInfoUtils;
+import common.utils.StylesheetUtils;
 import common.utils.date.DateUtils;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -452,8 +453,11 @@ public class DateFixerController {
                 Scene scene = new Scene(parent);
                 Stage stage = new Stage();
                 stage.setScene(scene);
-                scene.getStylesheets().add(Main.class.getResource(Main.conf.getThemePath() + MDir_Stylesheets_Constants.PALETTE.getType()).toExternalForm());
-                scene.getStylesheets().add(Main.class.getResource(Main.conf.getThemePath() + MDir_Stylesheets_Constants.MAINSTYLE.getType()).toExternalForm());
+                StylesheetUtils.applyStylesheets(
+                        scene,
+                        Main.conf.getThemePath(),
+                        MDir_Stylesheets_Constants.PALETTE,
+                        MDir_Stylesheets_Constants.MAINSTYLE);
                 stage.show();
                 stage.setOnHiding(event1-> modelDatefix.getSelectionModel().clearAll(df_tilePane));
 
@@ -870,7 +874,12 @@ public class DateFixerController {
         }
 
         Dialog<ButtonType> dialog = new Dialog<>();
-        dialog.getDialogPane().getStylesheets().add(com.girbola.ThemeStyles.buttons());
+        StylesheetUtils.applyStylesheets(
+                dialog.getDialogPane().getStylesheets(),
+                Main.conf.getThemePath(),
+                MDir_Stylesheets_Constants.PALETTE,
+                MDir_Stylesheets_Constants.CONTROLS);
+
         ButtonType yes = new ButtonType(bundle.getString("yes"), ButtonData.YES);
         ButtonType no = new ButtonType(bundle.getString("no"), ButtonData.NO);
         dialog.getDialogPane().getButtonTypes().addAll(yes, no);

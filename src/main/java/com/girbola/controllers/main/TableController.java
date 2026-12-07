@@ -1,5 +1,7 @@
 package com.girbola.controllers.main;
 
+import common.utils.StylesheetUtils;
+
 import com.girbola.MDir_Stylesheets_Constants;
 import com.girbola.Main;
 import com.girbola.controllers.loading.LoadingProcessTask;
@@ -261,8 +263,9 @@ public class TableController {
 
             stage.setMaxWidth(Misc.getScreenBounds().getWidth());
             stage.setAlwaysOnTop(true);
-            scene.getStylesheets().add(Main.class.getResource(Main.conf.getThemePath() + MDir_Stylesheets_Constants.PALETTE.getType()).toExternalForm());
-            scene.getStylesheets().add(Main.class.getResource(conf.getThemePath() + MDir_Stylesheets_Constants.MAINSTYLE.getType()).toExternalForm());
+            StylesheetUtils.applyStylesheets(scene, Main.conf.getThemePath(),
+                    MDir_Stylesheets_Constants.PALETTE,
+                    MDir_Stylesheets_Constants.MAINSTYLE);
 
             MergeDialogController mergeDialogController = loader.getController();
             mergeDialogController.init(model_main, model_main.tables(), table, tableType);
@@ -286,7 +289,8 @@ public class TableController {
             parent = loader.load();
             Stage stage = new Stage();
             Scene scene = new Scene(parent);
-            scene.getStylesheets().add(com.girbola.ThemeStyles.buttons());
+            StylesheetUtils.applyStylesheets(scene, Main.conf.getThemePath(),
+                    MDir_Stylesheets_Constants.PALETTE, MDir_Stylesheets_Constants.CONTROLS);
             model_CollectDialog = new Model_CollectDialog();
 
             Collect_DialogController controller = loader.getController();

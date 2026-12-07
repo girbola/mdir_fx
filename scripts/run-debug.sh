@@ -28,7 +28,6 @@ mvn "${BUILD_ARGS[@]}"
 [[ -d "$MODULE_DEPS_DIR" ]] || { echo "Module dependency directory not found: $MODULE_DEPS_DIR" >&2; exit 1; }
 
 log "Launching module com.girbola/com.girbola.Launcher"
-exec java --enable-native-access=javafx.graphics --enable-native-access=ALL-UNNAMED \
+exec java --enable-native-access=javafx.graphics --enable-native-access=org.xerial.sqlitejdbc,com.sun.jna --enable-native-access=ALL-UNNAMED \
   --module-path "$CLASSES_DIR:$MODULE_DEPS_DIR" \
   -m com.girbola/com.girbola.Launcher
-

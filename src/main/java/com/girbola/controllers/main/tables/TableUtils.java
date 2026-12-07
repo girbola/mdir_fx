@@ -1,6 +1,8 @@
 
 package com.girbola.controllers.main.tables;
 
+import common.utils.StylesheetUtils;
+
 import com.girbola.MDir_Stylesheets_Constants;
 import com.girbola.Main;
 import com.girbola.SceneNameType;
@@ -105,8 +107,9 @@ public class TableUtils {
             conflictTableViewController.init(model_Main, obs);
 
             Scene scene_conflictTableView = new Scene(parent);
-            scene_conflictTableView.getStylesheets().add(Main.class.getResource(Main.conf.getThemePath() + MDir_Stylesheets_Constants.PALETTE.getType()).toExternalForm());
-            scene_conflictTableView.getStylesheets().add(Main.class.getResource(Main.conf.getThemePath() + MDir_Stylesheets_Constants.MAINSTYLE.getType()).toExternalForm());
+            StylesheetUtils.applyStylesheets(scene_conflictTableView, Main.conf.getThemePath(),
+                    MDir_Stylesheets_Constants.PALETTE,
+                    MDir_Stylesheets_Constants.MAINSTYLE);
 
 
             Stage window = new Stage();

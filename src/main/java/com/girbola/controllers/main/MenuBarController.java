@@ -1,5 +1,7 @@
 package com.girbola.controllers.main;
 
+import common.utils.StylesheetUtils;
+
 import com.girbola.MDir_Stylesheets_Constants;
 import com.girbola.Main;
 import com.girbola.configuration.ConfigurationUtils;
@@ -377,7 +379,8 @@ public class MenuBarController {
 
         Dialog dialog = new Dialog();
         DialogPane dialogPane = new DialogPane();
-        dialogPane.getStylesheets().add(com.girbola.ThemeStyles.buttons());
+        StylesheetUtils.applyStylesheets(dialogPane.getStylesheets(), Main.conf.getThemePath(),
+                MDir_Stylesheets_Constants.PALETTE, MDir_Stylesheets_Constants.CONTROLS);
         dialogPane.setContent(root);
         dialog.setDialogPane(dialogPane);
         dialog.setTitle("About");
@@ -449,8 +452,9 @@ public class MenuBarController {
             // Main.class.getResource(conf.getThemePath() +
             // "dateFixer.css").toExternalForm());
 
-            viewIgnored_scene.getStylesheets().add(Main.class.getResource(Main.conf.getThemePath() + MDir_Stylesheets_Constants.PALETTE.getType()).toExternalForm());
-            viewIgnored_scene.getStylesheets().add(Main.class.getResource(Main.conf.getThemePath() + MDir_Stylesheets_Constants.MAINSTYLE.getType()).toExternalForm());
+            StylesheetUtils.applyStylesheets(viewIgnored_scene, Main.conf.getThemePath(),
+                    MDir_Stylesheets_Constants.PALETTE,
+                    MDir_Stylesheets_Constants.MAINSTYLE);
 
             Stage viewIgnored_stage = new Stage();
             viewIgnored_stage.setScene(viewIgnored_scene);
@@ -468,8 +472,9 @@ public class MenuBarController {
             Main.sceneManager.getScene_main().getStylesheets().clear();
             conf.setCurrentTheme(ThemeType.DARK.getValue());
             switchThemeItemOn(ThemeType.DARK.getValue());
-            Main.sceneManager.getScene_main().getStylesheets().add(Main.class.getResource(Main.conf.getThemePath() + MDir_Stylesheets_Constants.PALETTE.getType()).toExternalForm());
-            Main.sceneManager.getScene_main().getStylesheets().add(getClass().getResource(conf.getThemePath() + MDir_Stylesheets_Constants.MAINSTYLE.getType()).toExternalForm());
+            StylesheetUtils.applyStylesheets(Main.sceneManager.getScene_main(), Main.conf.getThemePath(),
+                    MDir_Stylesheets_Constants.PALETTE,
+                    MDir_Stylesheets_Constants.MAINSTYLE);
             ConfigurationSQLHandler.updateConfiguration();
         });
     }

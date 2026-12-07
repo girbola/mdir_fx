@@ -8,6 +8,10 @@ import com.girbola.fileinfo.FileInfo;
 import com.girbola.messages.Messages;
 import com.girbola.misc.Misc;
 import com.girbola.vlcj.VLCPlayerController;
+import common.utils.StylesheetUtils;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.List;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
 import javafx.event.EventHandler;
@@ -22,12 +26,7 @@ import javafx.stage.StageStyle;
 import javafx.stage.Window;
 import javafx.stage.WindowEvent;
 
-import java.io.IOException;
-import java.nio.file.Path;
-import java.util.List;
-
 import static com.girbola.Main.bundle;
-import static com.girbola.Main.conf;
 
 
 public class ImageUtils {
@@ -76,8 +75,11 @@ public class ImageUtils {
 			parent = loader.load();
 			imageViewerController = (ImageViewerController) loader.getController();
 			scene = new Scene(parent);
-            scene.getStylesheets().add(Main.class.getResource(Main.conf.getThemePath() + MDir_Stylesheets_Constants.PALETTE.getType()).toExternalForm());
-            scene.getStylesheets().add(Main.class.getResource(Main.conf.getThemePath() + MDir_Stylesheets_Constants.MAINSTYLE.getType()).toExternalForm());
+            StylesheetUtils.applyStylesheets(
+                    scene,
+                    Main.conf.getThemePath(),
+                    MDir_Stylesheets_Constants.PALETTE,
+                    MDir_Stylesheets_Constants.MAINSTYLE);
 
 			stage = new Stage();
 			stage.centerOnScreen();
@@ -101,8 +103,11 @@ public class ImageUtils {
 				root = loader.load();
 				VLCPlayerController vlcPlayerController = (VLCPlayerController) loader.getController();
 				Scene scene = new Scene(root);
-                scene.getStylesheets().add(Main.class.getResource(conf.getThemePath() + MDir_Stylesheets_Constants.PALETTE.getType()).toExternalForm());
-				scene.getStylesheets().add(Main.class.getResource(conf.getThemePath() + MDir_Stylesheets_Constants.MAINSTYLE.getType()).toExternalForm());
+                StylesheetUtils.applyStylesheets(
+                        scene,
+                        Main.conf.getThemePath(),
+                        MDir_Stylesheets_Constants.PALETTE,
+                        MDir_Stylesheets_Constants.MAINSTYLE);
 
 				Stage stage = new Stage();
 

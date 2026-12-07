@@ -1,6 +1,7 @@
 
 package com.girbola.controllers.importimages;
 
+import com.girbola.MDir_Stylesheets_Constants;
 import com.girbola.Main;
 import com.girbola.controllers.closerlook.CloserLookController;
 import com.girbola.controllers.main.tables.model.FolderInfo;
@@ -8,8 +9,21 @@ import com.girbola.fileinfo.FileInfo;
 import com.girbola.messages.Messages;
 import com.girbola.misc.Misc;
 import com.girbola.persistence.fileinfo.FileInfoSqlConnectionFactory;
+import common.utils.StylesheetUtils;
+import java.io.IOException;
+import java.nio.file.Paths;
+import java.sql.Connection;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 import javafx.beans.binding.NumberBinding;
-import javafx.beans.property.*;
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.IntegerProperty;
+import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.property.SimpleIntegerProperty;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.beans.property.StringProperty;
 import javafx.beans.value.ChangeListener;
 import javafx.beans.value.ObservableValue;
 import javafx.concurrent.Task;
@@ -21,7 +35,11 @@ import javafx.scene.Group;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
-import javafx.scene.control.*;
+import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
+import javafx.scene.control.TitledPane;
 import javafx.scene.image.ImageView;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.HBox;
@@ -29,14 +47,6 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.TilePane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
-
-import java.io.IOException;
-import java.nio.file.Paths;
-import java.sql.Connection;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.TreeMap;
 
 import static com.girbola.Main.bundle;
 import static com.girbola.messages.Messages.sprintf;
@@ -218,7 +228,12 @@ public class DrawImagesToImportImages_Full extends Task<Void> {
                     CloserLookController closerLookController = (CloserLookController) loader.getController();
 
                     Scene close_scene = new Scene(root);
-                    close_scene.getStylesheets().add(com.girbola.ThemeStyles.buttons());
+                    StylesheetUtils.applyStylesheets(
+                            close_scene,
+                            Main.conf.getThemePath(),
+                            MDir_Stylesheets_Constants.PALETTE,
+                            MDir_Stylesheets_Constants.CONTROLS);
+
                     Stage close_stage = new Stage();
 
                     close_stage.setScene(close_scene);

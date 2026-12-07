@@ -34,8 +34,9 @@ import com.girbola.messages.Messages;
 import com.girbola.messages.html.HTMLClass;
 import com.girbola.misc.Misc;
 import com.girbola.persistence.fileinfo.FileInfoSqlConnectionFactory;
-import com.girbola.sql.SQL_Utils;
 import com.girbola.persistence.selectedfolderinfo.SelectedFolderInfoDao;
+import com.girbola.sql.SQL_Utils;
+import common.utils.StylesheetUtils;
 import common.utils.date.SimpleDates;
 import java.awt.*;
 import java.io.File;
@@ -65,7 +66,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import static com.girbola.controllers.misc.Misc_GUI.autoResizeColumns;
-import static com.girbola.messages.Messages.sprintf;
 
 public class Main extends Application {
 
@@ -281,7 +281,8 @@ public class Main extends Application {
                 primaryStage.getIcons().add(new Image(Objects.requireNonNull(Main.class.getResourceAsStream("/img/mdir_m2_icon.png"))));
 
                 try {
-                    if (Taskbar.isTaskbarSupported()) {
+                    if (Taskbar.isTaskbarSupported()
+                            && Taskbar.getTaskbar().isSupported(Taskbar.Feature.ICON_IMAGE)) {
                         Taskbar.getTaskbar().setIconImage(
                                 Toolkit.getDefaultToolkit().getImage(
                                         Main.class.getResource("/img/mdir_m2_icon.png")
@@ -323,23 +324,13 @@ public class Main extends Application {
                 parent.layout();
 
                 primaryScene.setFill(javafx.scene.paint.Color.rgb(45, 45, 45));
-                if (conf.getThemePath() == null) {
-                    Messages.sprintf("conf.getThemePath() == null");
-                }
-                try {
 
-                    if (conf.getThemePath() != null) {
-                        Messages.sprintf("conf.getThemePath() != null: " + conf.getThemePath());
-                    }
-                    if (MDir_Stylesheets_Constants.MAINSTYLE.getType() != null) {
-                        Messages.sprintf("MDir_Stylesheets_Constants.MAINSTYLE.getType() != null: " + conf.getThemePath() + MDir_Stylesheets_Constants.MAINSTYLE.getType());
-                    }
-                    primaryScene.getStylesheets().add(Main.class.getResource(conf.getThemePath() + MDir_Stylesheets_Constants.PALETTE.getType()).toExternalForm());
-                    primaryScene.getStylesheets().add(Main.class.getResource(conf.getThemePath() + MDir_Stylesheets_Constants.MAINSTYLE.getType()).toExternalForm());
-                } catch (Exception e) {
-                    Messages.sprintfError("Something went wrong: " + e.getMessage());
-                    System.exit(1);
-                }
+                StylesheetUtils.applyStylesheets(
+                        primaryScene,
+                        conf.getThemePath(),
+                        MDir_Stylesheets_Constants.PALETTE,
+                        MDir_Stylesheets_Constants.MAINSTYLE);
+
                 primaryScene.widthProperty().addListener((observableValue, number, t1) -> Messages.sprintf("wdth: " + t1));
 
                 MainController mainController = (MainController) main_loader.getController();
@@ -371,6 +362,7 @@ public class Main extends Application {
 // Modify the mainTask.setOnFailed handler
         mainTask.setOnFailed(event -> {
             Messages.sprintfError("Main Task failed!!!");
+            logger.error("Main task failed", mainTask.getException());
             try {
                 if (lpt != null) {
                     lpt.closeStage();

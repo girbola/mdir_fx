@@ -4,6 +4,11 @@ import com.girbola.MDir_Stylesheets_Constants;
 import com.girbola.Main;
 import com.girbola.messages.Messages;
 import com.girbola.misc.Misc;
+import common.utils.StylesheetUtils;
+import java.io.IOException;
+import java.net.URL;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
 import javafx.animation.Timeline;
@@ -18,12 +23,8 @@ import javafx.stage.Stage;
 import javafx.stage.Window;
 import javafx.util.Duration;
 
-import java.io.IOException;
-import java.net.URL;
-import java.util.logging.Level;
-import java.util.logging.Logger;
-
 import static com.girbola.Main.bundle;
+import static com.girbola.Main.conf;
 
 public class LoadingProcessTask {
 
@@ -93,7 +94,11 @@ public class LoadingProcessTask {
         // Scene creation should happen safely right here
         loadingScene = new Scene(parent);
         setupDragHandlers();
-        applyStylesheet();
+        StylesheetUtils.applyStylesheets(
+                loadingScene,
+                conf.getThemePath(),
+                MDir_Stylesheets_Constants.PALETTE,
+                MDir_Stylesheets_Constants.MAINSTYLE);
 
         return loader;
     }
@@ -117,20 +122,6 @@ public class LoadingProcessTask {
         loadingStage.setTitle("Loading Process");
         loadingStage.setAlwaysOnTop(true);
         Main.centerWindowDialog(loadingStage);
-    }
-
-    private void applyStylesheet() {
-        try {
-            String themePath = Main.conf.getThemePath() + MDir_Stylesheets_Constants.MAINSTYLE.getType();
-            URL cssResource = Main.class.getResource(themePath);
-            if (cssResource != null) {
-                loadingScene.getStylesheets().add(cssResource.toExternalForm());
-            } else {
-                Messages.sprintfError("Stylesheet not found: " + themePath);
-            }
-        } catch (Exception ex) {
-            LOGGER.log(Level.SEVERE, "Failed to apply stylesheet", ex);
-        }
     }
 
     private void setupDragHandlers() {
