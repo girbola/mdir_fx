@@ -244,13 +244,6 @@ public class DateFixerController {
         }
 
         operateFilesTask(fileInfo_list);
-        OperateFiles operateFiles = new OperateFiles(fileInfo_list, true, model_main,
-                SceneNameType.DATEFIXER.getType());
-        try {
-            operateFiles.init();
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
     }
     @FXML private void addToBatch_btn_action(ActionEvent event) {
         if (modelDatefix.getSelectionModel().getSelectionList().isEmpty()) {
@@ -445,7 +438,6 @@ public class DateFixerController {
                     log.error(bundle.getString("somethingWentWrong"));
                     Messages.errorSmth(log.getName(), bundle.getString("somethingWentWrong"), null, Misc.getLineNumber(), true);
                 }
-                warningText("model_main is null? " + (model_main == null ? true : false));
 
                 AskEventDialogController askEventDialogController = (AskEventDialogController) loader.getController();
                 askEventDialogController.init(model_main, modelDatefix);
@@ -1114,13 +1106,8 @@ public class DateFixerController {
 
     }
     private void operateFilesTask(List<FileInfo> fileInfo_list) {
-       OperateFiles operateFiles = new OperateFiles(fileInfo_list, true, model_main,
+       new OperateFiles(fileInfo_list, true, model_main,
                 SceneNameType.DATEFIXER.getType());
-        try {
-            operateFiles.init();
-        } catch (Exception e) {
-                throw new RuntimeException(e);
-            }
-        }
+    }
 // @formatter:on
 }

@@ -3,12 +3,12 @@ package com.girbola.controllers.operate;
 import com.girbola.Main;
 import com.girbola.controllers.main.ModelMain;
 import com.girbola.controllers.main.ModelOperate;
+import com.girbola.controllers.main.sql.WorkDirSQL;
 import com.girbola.controllers.main.tables.TableUtils;
 import com.girbola.fileinfo.CopyLifecycleState;
 import com.girbola.fileinfo.FileInfo;
 import com.girbola.messages.Messages;
 import com.girbola.misc.Misc;
-import com.girbola.controllers.main.sql.WorkDirSQL;
 import com.girbola.sql.SQL_Utils;
 import common.utils.FileUtils;
 import java.nio.file.Files;
@@ -216,7 +216,7 @@ public class Copy extends Task<Integer> {
 
                 Messages.sprintf("Dest: " + dest + " STATE: " + STATE);
 
-                copyHelper.updateFilesLeftCounter();
+                //copyHelper.updateFilesLeftCounter();
                 source = null;
                 dest = null;
                 STATE = "";
@@ -239,7 +239,6 @@ public class Copy extends Task<Integer> {
         modelOperate.stopTimeLine();
 
         TableUtils.refreshAllTableContent(modelMain.tables());
-//			modelOperate.doneButton(sceneNameType, close);
         Messages.errorSmth(ERROR, "Something went wrong", null, Misc.getLineNumber(), false);
     }
 
@@ -266,7 +265,7 @@ public class Copy extends Task<Integer> {
     protected void succeeded() {
         Messages.sprintf("OperateFiles COPY were succeeded");
         modelOperate.stopTimeLine();
-        modelOperate.stopTimeLine();
+
         Messages.sprintf("Closing workdir connection");
         SQL_Utils.commitChanges(workDirSQL.getConnection());
         workDirSQL.closeConnection();
@@ -283,6 +282,7 @@ public class Copy extends Task<Integer> {
         saveWorkDirToDatabase.setOnSucceeded((eventti) -> {
             Messages.sprintf("saveWorkDirListToDatabase finished success!");
             workDirSQL.closeConnection();
+
 //				writeToDatabase();
         });
         saveWorkDirToDatabase.setOnCancelled((eventti) -> {
@@ -307,7 +307,6 @@ public class Copy extends Task<Integer> {
 
     private void cleanup() {
         modelOperate.stopTimeLine();
-        modelOperate.doneButton(sceneNameType, close);
         TableUtils.refreshAllTableContent(modelMain.tables());
 
         try {

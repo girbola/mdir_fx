@@ -114,27 +114,20 @@ public class ModelOperate {
 
         if (scene_NameType.equals(SceneNameType.DATEFIXER.getType())) {
             Messages.sprintf("done byn datefix");
-            Platform.runLater(new Runnable() {
-                @Override
-                public void run() {
-                    getStart_btn().setDisable(false);
-                    getCancel_btn().setDisable(true);
-                    getStart_btn().setText(Main.bundle.getString("close"));
-                    getStart_btn().setOnAction(done_btnEvent_scene_dateFixer(close));
-
-                }
+            Platform.runLater(() -> {
+                getStart_btn().setDisable(false);
+                getCancel_btn().setDisable(true);
+                getStart_btn().setText(Main.bundle.getString("close"));
+                getStart_btn().setOnAction(done_btnEvent_scene_dateFixer(close));
             });
         } else if (scene_NameType.equals(SceneNameType.MAIN.getType())) {
             Messages.sprintf("done byn MAIN");
-            Platform.runLater(new Runnable() {
-                @Override
-                public void run() {
-                    getStart_btn().setDisable(false);
-                    getCancel_btn().setDisable(true);
-                    getStart_btn().setText(Main.bundle.getString("close"));
-                    getStart_btn().setOnAction(done_btnEvent_scene_Main(close));
+            Platform.runLater(() -> {
+                getStart_btn().setDisable(false);
+                getCancel_btn().setDisable(true);
+                getStart_btn().setText(Main.bundle.getString("close"));
+                getStart_btn().setOnAction(done_btnEvent_scene_Main(close));
 
-                }
             });
         }
     }

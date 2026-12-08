@@ -1,21 +1,25 @@
 package com.girbola.controllers.operate;
 
-import common.utils.StylesheetUtils;
 import com.girbola.MDir_Stylesheets_Constants;
-
-import com.girbola.*;
-import com.girbola.controllers.main.*;
+import com.girbola.Main;
+import com.girbola.controllers.main.ModelMain;
+import com.girbola.controllers.main.ModelOperate;
 import com.girbola.controllers.main.sql.WorkDirSQL;
-import com.girbola.fileinfo.*;
-import com.girbola.messages.*;
-import java.io.*;
-import java.nio.file.*;
-import java.util.*;
-import javafx.application.*;
-import javafx.concurrent.*;
+import com.girbola.fileinfo.FileInfo;
+import com.girbola.messages.Messages;
+import common.utils.StylesheetUtils;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.List;
+import javafx.application.Platform;
+import javafx.concurrent.Task;
+import javafx.concurrent.WorkerStateEvent;
 import javafx.event.EventHandler;
-import javafx.fxml.*;
-import javafx.scene.*;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
 import javafx.stage.WindowEvent;
 
 public class OperateFiles {
@@ -47,7 +51,7 @@ public class OperateFiles {
         }
     }
 
-    public void init() {
+    private void init() {
         Main.setProcessCancelled(false);
 
         try {
@@ -76,6 +80,7 @@ public class OperateFiles {
             });
 
             Main.sceneManager.getWindow().setOnCloseRequest(event -> {
+                Messages.sprintf("Window close request received");
                 event.consume();
                 if (!modelOperate.getCancel_btn().isDisabled()) {
                     modelOperate.getCancel_btn().fire();

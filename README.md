@@ -11,8 +11,8 @@ MDir_FX helps organize pictures and videos, especially when transferring or main
 
 The project is developed using:
 
-- OpenJDK 24
-- OpenJFX 26.0.2
+- OpenJDK 25
+- OpenJFX 27.0.1.1
 
 ## Features
 
@@ -87,8 +87,8 @@ Java styles still contain their own colors.
 
 ### Required Versions
 
-- JavaJDK 24+
-- JavaFX 26+
+- JDK 25 or later (Maven and the application runtime)
+- JavaFX 27.0.1.1
 
 For an IntelliJ modular application run, add the following VM options to the
 run configuration to allow JavaFX, SQLite, and JNA to load native libraries:

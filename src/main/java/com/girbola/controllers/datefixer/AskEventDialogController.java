@@ -114,9 +114,8 @@ public class AskEventDialogController {
         askStage.centerOnScreen();
         askStage.close();
 
-      OperateFiles operateFiles = new OperateFiles(listOfApplyedChanges, true, model_main,
+      new OperateFiles(listOfApplyedChanges, true, model_main,
                 SceneNameType.DATEFIXER.getType());
-      operateFiles.init();
 
 //        operateFiles.setOnSucceeded((workerStateEvent) -> {
 //            Messages.sprintf("operateFiles Succeeded");

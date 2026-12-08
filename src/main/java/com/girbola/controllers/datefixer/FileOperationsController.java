@@ -79,7 +79,6 @@ public class FileOperationsController {
 			FXMLLoader loader = new FXMLLoader(Main.class.getResource("fxml/move/Move.fxml"), bundle);
 			parent = loader.load();
 			
-			Messages.warningText("model_main is null? " + (model_main == null ? true : false));
 			MoveController moveController = (MoveController) loader.getController();
 			moveController.init(model_main, model_datefix);
 
