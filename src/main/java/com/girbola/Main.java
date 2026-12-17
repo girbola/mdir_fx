@@ -82,6 +82,7 @@ public class Main extends Application {
     private StageControl stageControl;
     private Service<Boolean> load_FileInfosBackToTableViews = null;
     private Task<Void> mainTask;
+    private StartupSplash startupSplash;
     private static AtomicBoolean changed = new AtomicBoolean(false);
     private static AtomicBoolean processCancelled = new AtomicBoolean(false);
     private static Stage main_stage;
@@ -238,12 +239,21 @@ public class Main extends Application {
             return;
         }
 
+        if (!Misc.checkOS()) {
+            Messages.sprintfError("Your OS: " + Misc.getCurrentOs() + " is not supported yet" + "\n\n" + "Please visit our homepage: " + HTMLClass.programHomePage);
+            Platform.exit();
+            return;
+        }
+
+        startupSplash = new StartupSplash();
+        startupSplash.show();
         primaryStage.setOpacity(0.0);
         stageControl = new StageControl(model_main, primaryStage);
 
         mainTask = new Task<>() {
             @Override
             protected Void call() {
+                updateMessage(bundle.getString("startupPreparing"));
                 setMain_stage(primaryStage);
                 setChanged(false);
                 conf.setModel(model_main);
@@ -274,9 +284,7 @@ public class Main extends Application {
 
                     parent = main_loader.load();
                 } catch (Exception ex) {
-                    Messages.sprintf("error loading parent= " + ex.getMessage());
-                    ex.printStackTrace();
-                    cancel();
+                    throw new IllegalStateException("Failed to load main window", ex);
                 }
                 primaryStage.getIcons().add(new Image(Objects.requireNonNull(Main.class.getResourceAsStream("/img/mdir_m2_icon.png"))));
 
@@ -335,84 +343,54 @@ public class Main extends Application {
 
                 MainController mainController = (MainController) main_loader.getController();
                 mainController.initialize(model_main);
-                Platform.runLater(() -> {
-                    sceneManager.setWindow(primaryStage);
-                    sceneManager.setScene_main(primaryScene);
-                    primaryStage.setScene(primaryScene);
-                    primaryStage.show();
-                    model_main.getBottomController().initBottomWorkdirMonitors();
-                    model_main.getFolderScannerController().initFolderScanner();
-
-                    primaryStage.setOpacity(1.0);
-
-                });
-
-//                lpt = new LoadingProcessTask(sceneManager.getWindow());
-//
-//                Platform.runLater(() -> {
-//                    lpt.setTask(mainTask);
-//                });
-
                 // ScenicView.show(parent);
                 return null;
             }
         };
 
-        mainTask.setOnSucceeded(event -> startConfigurationLoad(primaryStage));
-// Modify the mainTask.setOnFailed handler
+        mainTask.setOnSucceeded(event -> {
+            try {
+                sceneManager.setWindow(primaryStage);
+                sceneManager.setScene_main(primaryScene);
+                primaryStage.setScene(primaryScene);
+                primaryStage.show();
+                model_main.getBottomController().initBottomWorkdirMonitors();
+                model_main.getFolderScannerController().initFolderScanner();
+                startupSplash.toFront();
+                startConfigurationLoad(primaryStage);
+            } catch (RuntimeException ex) {
+                logger.error("Main window initialization failed", ex);
+                Messages.sprintfError("Main window initialization failed: " + ex);
+                startupSplash.close();
+                Platform.exit();
+            }
+        });
         mainTask.setOnFailed(event -> {
             Messages.sprintfError("Main Task failed!!!");
             logger.error("Main task failed", mainTask.getException());
-            try {
-                if (lpt != null) {
-                    lpt.closeStage();
-                }
-            } catch (Exception e) {
-                Messages.sprintfError("Error while closing loading stage: " + e.getMessage());
-            }
+            startupSplash.close();
             Messages.sprintf("Something went wrong while loading main window");
             System.exit(1);
         });
 
-// Modify the mainTask.setOnCancelled handler
         mainTask.setOnCancelled(event -> {
             Messages.sprintf("Main Task cancelled");
-            try {
-                if (lpt != null) {
-                    lpt.closeStage();
-                }
-            } catch (Exception e) {
-                Messages.sprintfError("Error while closing loading stage: " + e.getMessage());
-                System.exit(1);
-            }
+            startupSplash.close();
+            Platform.exit();
         });
 
-// Modify where lpt is initialized in the mainTask
-// Move this initialization earlier in the task, before any UI operations
-        lpt = new LoadingProcessTask(sceneManager.getWindow());
-        Platform.runLater(() -> {
-            if (lpt != null) {
-                lpt.setTask(mainTask);
-            }
-        });
+        startupSplash.bind(mainTask, bundle.getString("startupPreparing"));
         Thread mainTaskTh = new Thread(mainTask, "mainTaskTh");
         mainTaskTh.setDaemon(false);
         Messages.sprintf("main succeeded");
-
-        boolean isValidOS = Misc.checkOS();
-        if (isValidOS) {
-            Messages.sprintf("Valid OS found");
-            mainTaskTh.start();
-        } else {
-            Messages.sprintfError("Your OS: " + Misc.getCurrentOs() + " is not supported yet" + "\n\n" + "Please visit our homepage: " + HTMLClass.programHomePage);
-        }
+        mainTaskTh.start();
     }
 
     private void startConfigurationLoad(Stage primaryStage) {
         Task<StartupData> task = new Task<>() {
             @Override
             protected StartupData call() throws Exception {
-                updateMessage("Loading configuration...");
+                updateMessage(bundle.getString("startupConfiguration"));
                 Configuration loaded = new Configuration();
                 if (!ConfigurationSQLHandler.loadConfiguration(loaded)) {
                     throw new IllegalStateException("Could not load configuration");
@@ -435,29 +413,36 @@ public class Main extends Application {
                         selectedFolders = List.of();
                     }
                 }
-                updateMessage("Discovering VLC...");
+                updateMessage(bundle.getString("startupVlc"));
                 VLCJDiscovery.initVlc(loaded);
                 return new StartupData(loaded, selectedFolders);
             }
         };
         task.setOnSucceeded(event -> {
-            StartupData data = task.getValue();
-            conf.applyPersistedSettings(data.configuration());
-            SelectedFolderInfoDao.addSelectedFolders(model_main, data.selectedFolders());
-            startSavedDataLoad(primaryStage);
+            try {
+                StartupData data = task.getValue();
+                conf.applyPersistedSettings(data.configuration());
+                SelectedFolderInfoDao.addSelectedFolders(model_main, data.selectedFolders());
+                startSavedDataLoad(primaryStage);
+            } catch (RuntimeException ex) {
+                logger.error("Applying startup configuration failed", ex);
+                Messages.sprintfError("Applying startup configuration failed: " + ex);
+                primaryStage.setOnCloseRequest(e -> model_main.exitProgram_NOSAVE());
+                finishStartup(primaryStage);
+            }
         });
         task.setOnFailed(event -> {
             logger.error("Configuration loading failed", task.getException());
             Messages.sprintfError("Configuration loading failed: " + task.getException());
             primaryStage.setOnCloseRequest(e -> model_main.exitProgram_NOSAVE());
-            lpt.closeStage();
+            finishStartup(primaryStage);
         });
         task.setOnCancelled(event -> {
             Messages.sprintfError("Configuration loading was cancelled");
             primaryStage.setOnCloseRequest(e -> model_main.exitProgram_NOSAVE());
-            lpt.closeStage();
+            finishStartup(primaryStage);
         });
-        lpt.setTask(task);
+        startupSplash.bind(task, bundle.getString("startupConfiguration"));
 
         Thread thread = new Thread(task, "configuration-loader");
         thread.setDaemon(true);
@@ -467,38 +452,47 @@ public class Main extends Application {
     private void startSavedDataLoad(Stage primaryStage) {
         Messages.sprintf("Loading workdir content: " + conf.getAppDataPath()
                 + " filename: " + conf.getConfiguration_db_fileName());
-        load_FileInfosBackToTableViews = new LoadFileInfosBackToTableViews(model_main, lpt);
+        load_FileInfosBackToTableViews = new LoadFileInfosBackToTableViews(model_main, (LoadingProcessTask) null);
         load_FileInfosBackToTableViews.setOnSucceeded(event -> {
             if (!Boolean.TRUE.equals(load_FileInfosBackToTableViews.getValue())) {
                 Messages.warningText("Can't load previous session!");
                 primaryStage.setOnCloseRequest(e -> model_main.exitProgram_NOSAVE());
-                lpt.closeStage();
+                finishStartup(primaryStage);
                 return;
             }
             Messages.sprintf("LoadFileInfosBackToTableViews succeeded");
-            lpt.closeStage();
-            model_main.tables().registerTableViewObsListener();
-            primaryStage.setOnCloseRequest(model_main.exitProgram);
-            TableUtils.refreshAllTableContent(model_main.tables());
-            Messages.sprintf("LoadFileInfosBackToTableViews succeeded: " + Paths.get(conf.getWorkDir()));
-            model_main.getMonitorExternalDriveConnectivity().restart();
-            autoResizeColumns(model_main.tables().getSorted_table(), 10d);
-            autoResizeColumns(model_main.tables().getSortIt_table(), 10d);
-            autoResizeColumns(model_main.tables().getAsItIs_table(), 10d);
-
+            try {
+                model_main.tables().registerTableViewObsListener();
+                primaryStage.setOnCloseRequest(model_main.exitProgram);
+                TableUtils.refreshAllTableContent(model_main.tables());
+                Messages.sprintf("LoadFileInfosBackToTableViews succeeded: " + Paths.get(conf.getWorkDir()));
+                model_main.getMonitorExternalDriveConnectivity().restart();
+                autoResizeColumns(model_main.tables().getSorted_table(), 10d);
+                autoResizeColumns(model_main.tables().getSortIt_table(), 10d);
+                autoResizeColumns(model_main.tables().getAsItIs_table(), 10d);
+            } finally {
+                finishStartup(primaryStage);
+            }
         });
         load_FileInfosBackToTableViews.setOnCancelled(event -> {
             Messages.sprintfError("LoadFileInfosBackToTableViews cancelled");
             primaryStage.setOnCloseRequest(e -> model_main.exitProgram_NOSAVE());
-            lpt.closeStage();
+            finishStartup(primaryStage);
         });
         load_FileInfosBackToTableViews.setOnFailed(event -> {
             logger.error("LoadFileInfosBackToTableViews failed", load_FileInfosBackToTableViews.getException());
             Messages.sprintfError("LoadFileInfosBackToTableViews failed: " + load_FileInfosBackToTableViews.getException());
             primaryStage.setOnCloseRequest(e -> model_main.exitProgram_NOSAVE());
-            lpt.closeStage();
+            finishStartup(primaryStage);
         });
+        startupSplash.bind(load_FileInfosBackToTableViews, bundle.getString("startupRestoring"));
         load_FileInfosBackToTableViews.start();
+    }
+
+    private void finishStartup(Stage primaryStage) {
+        primaryStage.setOpacity(1.0);
+        startupSplash.close();
+        primaryStage.toFront();
     }
 
     public static boolean getProcessCancelled() {

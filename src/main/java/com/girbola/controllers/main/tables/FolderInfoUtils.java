@@ -4,22 +4,27 @@ import com.girbola.Main;
 import com.girbola.controllers.main.Tables;
 import com.girbola.controllers.main.tables.model.FolderInfo;
 import com.girbola.fileinfo.FileInfo;
-import com.girbola.utils.FileInfoUtils;
 import com.girbola.messages.Messages;
 import com.girbola.misc.Misc;
+import com.girbola.persistence.configuration.ConfigurationSavedFoldersDao;
 import com.girbola.sql.SQL_Utils;
+import com.girbola.utils.FileInfoUtils;
 import common.utils.FileUtils;
-import javafx.collections.FXCollections;
-import javafx.collections.ObservableList;
-import javafx.scene.control.TableView;
-
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.sql.SQLException;
 import java.time.LocalDate;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Iterator;
+import java.util.List;
+import java.util.TreeMap;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+import javafx.scene.control.TableView;
 
 import static com.girbola.Main.simpleDates;
 import static com.girbola.controllers.main.tables.TableUtils.calculateDateDifferenceRatio;
@@ -387,26 +392,47 @@ public class FolderInfoUtils {
 //        return true;
 //    }
 
-    public static void cleanTables(Tables tables) {
-        Iterator<FolderInfo> sorttIterator = tables.getSortIt_table().getItems().iterator();
+    public static void cleanAllTables(Tables tables) throws SQLException {
+        cleanTable(tables.getSortIt_table());
+        cleanTable(tables.getSorted_table());
+    }
 
-        while(sorttIterator.hasNext()) {
-            FolderInfo folderInfo = sorttIterator.next();
+    public static void cleanTable(TableView<FolderInfo> table) throws SQLException {
+        List<FolderInfo> removeList = new ArrayList<>();
+
+        Iterator<FolderInfo> tableIterator = table.getItems().iterator();
+
+        while (tableIterator.hasNext()) {
+            FolderInfo folderInfo = tableIterator.next();
             if (folderInfo.getFileInfoList() == null) {
-                sorttIterator.remove();
+                removeList.add(folderInfo);
             } else {
                 if (folderInfo.getFileInfoList().isEmpty()) {
-                    sorttIterator.remove();
+                    removeList.add(folderInfo);
                 }
             }
+
             FileInfoUtils.cleanList(folderInfo.getFileInfoList());
+            boolean deletedSavedFolders = ConfigurationSavedFoldersDao.deleteSavedFolders(removeList);
+            if (deletedSavedFolders) {
+                Messages.sprintf("Deleted saved folders from database");
+            }
+
         }
+
+//
+//        SavedFolderInfos savedFolderInfos = Main.getSavedFolderInfos();
+//        for (FolderInfo folderInfo : removeList) {
+//            savedFolderInfos.getFolderInfoList().remove(folderInfo);
+//            table.getItems().remove(folderInfo);
+//        }
 
     }
 
+
     public static boolean remove(FolderInfo folderInfo, Path currentFile) {
         Iterator<FileInfo> fileInfoIt = folderInfo.getFileInfoList().iterator();
-        while(fileInfoIt.hasNext()) {
+        while (fileInfoIt.hasNext()) {
             FileInfo fileInfo = fileInfoIt.next();
             if (fileInfo.getOrgPath().equals(currentFile.toString())) {
                 fileInfoIt.remove();

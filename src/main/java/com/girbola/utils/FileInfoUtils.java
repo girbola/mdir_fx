@@ -13,7 +13,6 @@ import com.girbola.filelisting.GetAllMediaFiles;
 import com.girbola.filelisting.ValidatePathUtils;
 import com.girbola.messages.Messages;
 import com.girbola.misc.Misc;
-import com.girbola.persistence.drive.DriveInfoDao;
 import common.media.DateTaken;
 import common.media.VideoDateFinder;
 import common.utils.FileNameParseUtils;
@@ -21,7 +20,6 @@ import common.utils.FileUtils;
 import common.utils.ImageUtils;
 import common.utils.OSHI_Utils;
 import common.utils.date.DateUtils;
-
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -34,12 +32,22 @@ import java.nio.file.Paths;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
 
 import static com.girbola.messages.Messages.sprintf;
 import static common.media.DateTaken.getMetaDataCreationDate;
 import static common.media.DateTaken.readMetaData;
-import static common.utils.FileUtils.*;
+import static common.utils.FileUtils.createDirectoryStream;
+import static common.utils.FileUtils.filter_directories;
+import static common.utils.FileUtils.getExtension;
+import static common.utils.FileUtils.supportedVideo;
 
 
 public class FileInfoUtils {
@@ -1196,4 +1204,5 @@ public class FileInfoUtils {
                 })
                 .findFirst(); // Returns an empty Optional if nothing matches
     }
+
 }

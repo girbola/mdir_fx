@@ -16,9 +16,11 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Optional;
 import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -36,6 +38,7 @@ import javafx.util.StringConverter;
 public class MergeDialogController {
 
     private final String ERROR = MergeDialogController.class.getSimpleName();
+    private final MergeMoveService mergeMoveService = new MergeMoveService();
 
     private ObservableList<FolderInfo> paths = FXCollections.observableArrayList();
 
@@ -88,6 +91,47 @@ public class MergeDialogController {
     }
 
 
+    public FolderInfo defineDestinationFolderInfo(String absolutePath, String locationName, String eventName, String userName) {
+        if (absolutePath == null || absolutePath.trim().isEmpty()) {
+            Messages.warningText("Path can't be empty");
+            Main.setProcessCancelled(true);
+            return null;
+        }
+
+        Path newDestinationPath = definePathByLocationEventUserName(
+                absolutePath.trim(), locationName, eventName, userName);
+        Messages.sprintf("newDestinationPath will be: " + newDestinationPath);
+
+        try {
+            Path destinationDirectory = mergeMoveService.createDestinationDirectory(newDestinationPath);
+            if (destinationDirectory == null) {
+                handleDestinationDirectoryCreationFailure(newDestinationPath);
+                return null;
+            }
+
+            FolderInfo folderInfoDestination = FolderInfoDao.loadFolderInfo(destinationDirectory);
+            if (folderInfoDestination == null) {
+                folderInfoDestination = new FolderInfo();
+                folderInfoDestination.setFolderPath(destinationDirectory.toFile().getAbsolutePath());
+                folderInfoDestination.setTableType(
+                        TableUtils.resolveTableTypeByPath(destinationDirectory).getType());
+
+                Messages.sprintf("folderInfo were not found at destination: " + folderInfoDestination
+                        + " with database name " + Main.conf.getMdir_db_fileName());
+            }
+            return folderInfoDestination;
+        } catch (IOException e) {
+            handleDestinationDirectoryCreationFailure(newDestinationPath);
+            return null;
+        }
+    }
+
+    private void handleDestinationDirectoryCreationFailure(Path destinationPath) {
+        Messages.warningText(
+                Main.bundle.getString("cannotCreateFolders") + " " + destinationPath);
+        Main.setProcessCancelled(true);
+    }
+
     @FXML
     private void apply_and_move_btn_action(ActionEvent event) {
         String absolutePath = getSelectedDestinationPath();
@@ -101,132 +145,100 @@ public class MergeDialogController {
             Messages.warningText("Path can't be empty");
             return;
         }
-        FolderInfo folderInfoDestination;
-
-        Path newDestinationPath = definePathByLocationEventUserName(absolutePath, locationName, eventName, userName);
-        Messages.sprintf("newDestinationPath will be: " + newDestinationPath);
-        if (!Files.exists(newDestinationPath)) {
-            if (!FileUtils.createFolders(newDestinationPath)) {
-                Messages.warningText(Main.bundle.getString("cannotCreateFolders") + " " + newDestinationPath);
-                Main.setProcessCancelled(true);
-                return;
-            } else {
-                folderInfoDestination = new FolderInfo(newDestinationPath);
-            }
-
-        } else {
-            folderInfoDestination = FolderInfoDao.loadFolderInfo(newDestinationPath);
-
-            if (folderInfoDestination == null) {
-                folderInfoDestination = new FolderInfo();
-                folderInfoDestination.setFolderPath(newDestinationPath.toFile().getAbsolutePath());
-                folderInfoDestination.setTableType(TableUtils.resolveTableTypeByPath(newDestinationPath).getType());
-
-                Messages.sprintf("folderInfo were not found at destination: " + folderInfoDestination + " with database name " + Main.conf.getMdir_db_fileName());
-            }
-
+        FolderInfo folderInfoDestination = defineDestinationFolderInfo(absolutePath, locationName, eventName, userName);
+        if (folderInfoDestination == null) {
+            return;
         }
+        List<FolderInfo> folderInfoSourceToBeRemoved = new ArrayList<>();
+        Path newDestinationPath = Paths.get(folderInfoDestination.getFolderPath());
 
+        Iterator<FolderInfo> folderInfoSourceIt = table.getSelectionModel().getSelectedItems().iterator();
 
-        Iterator<FolderInfo> it = table.getSelectionModel().getSelectedItems().iterator();
+        while (folderInfoSourceIt.hasNext()) {
+            FolderInfo folderInfoSource = folderInfoSourceIt.next();
 
-        while (it.hasNext()) {
-            FolderInfo folderInfo = it.next();
-/*            if (FolderInfoUtils.hasBadFiles(folderInfo)) {
-                Messages.warningText(Main.bundle.getString("badDatesFound") + " at: " + folderInfo.getFolderPath());
-                continue;
-            }*/
- /*           if(folderInfo.getFolderPath().equals(absolutePath)) {
-                Messages.sprintf("Source and destination are the same: " + folderInfo.getFolderPath());
-                continue;
-            }*/
             if (Main.getProcessCancelled()) {
                 Messages.errorSmth(ERROR, Main.bundle.getString("creatingDestinationDirFailed"), null, Misc.getLineNumber(), true);
                 break;
             }
 
-//            Connection connection = null;
+            /*
+            Move files to destination
+             */
+            Iterator<FileInfo> fileInfoToSourceIt = folderInfoSource.getFileInfoList().iterator();
+            List<FileInfo> fileListDestination = new ArrayList<>();
 
-
-            Iterator<FileInfo> fileInfo_list_it = folderInfo.getFileInfoList().iterator();
-            List<FileInfo> fileList = new ArrayList<>();
-            while (fileInfo_list_it.hasNext()) {
-                FileInfo fileInfo = fileInfo_list_it.next();
-                fileInfo.setEvent(eventName);
-                fileInfo.setLocation(locationName);
-                fileInfo.setUser(userName);
-
-                Path destinationPath = Paths.get(FileUtils.getFileNameDateWithEventAndLocation(fileInfo, newDestinationPath.toString()).toString());
-                Path finalDest = Paths.get(newDestinationPath.toString(), destinationPath.toString());
-
-                Messages.sprintf("New dest path? " + finalDest);
-
-                if (Files.exists(finalDest)) {
-                    try {
-                        finalDest = FileUtils.renameFile(Paths.get(fileInfo.getOrgPath()), finalDest);
-                        Messages.sprintf("and RENAMING to new dest path: " + finalDest);
-                    } catch (IOException e) {
-                        Messages.sprintfError(Main.bundle.getString("cannotRename") + "File from: " + fileInfo.getOrgPath() + " Filename: " + finalDest);
-                        continue;
-                    }
-                } else {
-                    Messages.sprintf("+ fileInfo.SRC: " + fileInfo.toString() + "---->22222222new dest path: " + finalDest);
-                }
-
+            while (fileInfoToSourceIt.hasNext()) {
+                FileInfo fileInfoSource = fileInfoToSourceIt.next();
+                Optional<Path> movedToDestination;
                 try {
-                    if (finalDest != null) {
-                        if (!Files.isDirectory(finalDest.getFileName())) {
-                            Path parent = Files.createDirectories(finalDest.getParent());
-                            boolean exists = Files.exists(parent);
-                            if (exists) {
-                                Path movedToDestination = Files.move(Paths.get(fileInfo.getOrgPath()), finalDest);
-
-                                if (Files.exists(movedToDestination) && Files.isDirectory(movedToDestination.getFileName())) {
-                                    Messages.sprintf("MovedToDestionation path is now: " + movedToDestination);
-                                    fileInfo.setOrgPath(movedToDestination.toString());
-                                    fileList.add(fileInfo);
-
-                                    fileInfo_list_it.remove();
-                                } else {
-                                    Messages.sprintfError("MovedToDestionation path is now: " + movedToDestination + " and is directory? " + Files.isDirectory(movedToDestination.getFileName()));
-                                    Messages.errorSmth(ERROR, Main.bundle.getString("cannotMoveFile") + "\nRadically stopping the app, before proper testing", null, Misc.getLineNumber(), true);
-                                    Main.setProcessCancelled(true);
-                                    break;
-                                }
-
-                            } else {
-                                Messages.warningText(Main.bundle.getString("cannotCreateDir"));
-                            }
-                        }
-                    }
-
+                    movedToDestination = mergeMoveService.moveFile(
+                            fileInfoSource,
+                            newDestinationPath,
+                            eventName,
+                            locationName,
+                            userName,
+                            fileInfo -> FileUtils.getFileNameDateWithEventAndLocation(
+                                    fileInfo,
+                                    newDestinationPath.toString()));
                 } catch (IOException e) {
-                    // TODO Auto-generated catch block
-                    e.printStackTrace();
                     Messages.sprintfError(Main.bundle.getString("cannotMoveFile"));
                     continue;
                 }
 
-                fileList.add(fileInfo);
-
-
-                if (fileList.isEmpty()) {
-                    Messages.sprintf("FileList were empty");
-                    return;
+                if (movedToDestination.isEmpty()) {
+                    Messages.sprintfError("Could not move file: " + fileInfoSource.getOrgPath());
+                    Main.setProcessCancelled(true);
+                    break;
                 }
 
+                Path movedPath = movedToDestination.get();
+                Messages.sprintf("MovedToDestionation path is now: " + movedPath);
+                /*
+                if file was moved successfully, update the FileInfo object with the new path and other details
+                if not, log an error and continue to the next file
+                */
+                fileInfoSource.setOrgPath(movedPath.toString());
+                fileInfoSource.setEvent(eventName);
+                fileInfoSource.setLocation(locationName);
+                fileInfoSource.setUser(userName);
+                fileInfoSource.setCopied(false);
+                fileInfoSource.setFileHistories(FileUtils.updateFileHistories(fileInfoSource, "Moved from: " + fileInfoSource.getOrgPath() + " to: " + movedPath.toString()));
+                folderInfoDestination.getFileInfoList().add(fileInfoSource);
+                folderInfoDestination.setChanged(true);
+                folderInfoSource.getFileInfoList().remove(fileInfoSource);
+
+//                fileInfoToDestinationIt.remove();
 
             }
-            folderInfoDestination.setFileInfoList(fileList);
+            folderInfoSourceToBeRemoved.add(folderInfoSource);
+            folderInfoDestination.setFileInfoList(fileListDestination);
             folderInfoDestination.setChanged(true);
-            TableView<FolderInfo> tableByType = model_main.tables().getTableByType(folderInfo.getTableType());
+            TableView<FolderInfo> tableByType = model_main.tables().getTableByType(folderInfoSource.getTableType());
             if (tableByType != null) {
                 tableByType.getItems().add(folderInfoDestination);
             }
 
         }
-        FolderInfoUtils.cleanTables(model_main.tables());
+        try {
+            FolderInfoUtils.cleanAllTables(model_main.tables());
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
 
+        /*
+        Cleanup
+         */
+        Iterator<FolderInfo> folderInfoSrcFinal = table.getSelectionModel().getSelectedItems().iterator();
+
+        if(folderInfoSrcFinal.hasNext()) {
+            FolderInfo folderInfo = folderInfoSrcFinal.next();
+            if(folderInfo.getFileInfoList().isEmpty()) {
+                table.getItems().remove(folderInfo);
+                // Korjaa
+                //TODO also update saved_folder etc
+            }
+        }
         TableUtils.refreshAllTableContent(tables);
         close();
 

@@ -99,6 +99,8 @@ module com.girbola {
     // Configuration
     opens com.girbola.configuration to javafx.fxml;
 
+    opens com.girbola.persistence.configuration to org.junit.platform.commons;
+
     // Controllers
     opens com.girbola.controllers.closerlook to javafx.fxml;
     opens com.girbola.controllers.conflicttableview to javafx.fxml;
@@ -118,7 +120,7 @@ module com.girbola {
     opens com.girbola.controllers.main.collect to javafx.fxml;
     opens com.girbola.controllers.main.enums to javafx.fxml;
     opens com.girbola.controllers.main.folderinfoscan to javafx.fxml;
-    opens com.girbola.controllers.main.merge to javafx.fxml;
+    opens com.girbola.controllers.main.merge to javafx.fxml, org.junit.platform.commons;
     opens com.girbola.controllers.main.options to javafx.fxml;
     opens com.girbola.controllers.main.populatetableview to javafx.fxml;
     opens com.girbola.controllers.main.selectedfolder to javafx.fxml;
@@ -149,7 +151,7 @@ module com.girbola {
     opens com.girbola.messages to javafx.fxml;
     opens com.girbola.messages.html to javafx.fxml;
     opens com.girbola.misc to javafx.fxml;
-    opens com.girbola.persistence.configuration to javafx.fxml;
+//    opens com.girbola.persistence.configuration to javafx.fxml;
     opens com.girbola.persistence.drive to javafx.fxml;
     opens com.girbola.persistence.fileinfo to javafx.fxml;
     opens com.girbola.persistence.folderinfo to javafx.fxml;

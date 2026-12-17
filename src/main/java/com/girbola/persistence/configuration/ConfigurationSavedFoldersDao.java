@@ -1,9 +1,11 @@
 package com.girbola.persistence.configuration;
 
 import com.girbola.Main;
+import com.girbola.configuration.ConfigurationSqlConnection;
 import com.girbola.controllers.main.ModelMain;
 import com.girbola.controllers.main.SQLTableEnums;
 import com.girbola.controllers.main.sql.ConfigurationSQLHandler;
+import com.girbola.controllers.main.tables.model.FolderInfo;
 import com.girbola.controllers.main.tables.model.SavedFolderInfos;
 import com.girbola.messages.Messages;
 import com.girbola.misc.Misc;
@@ -13,6 +15,7 @@ import java.nio.file.Paths;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -37,6 +40,9 @@ public class ConfigurationSavedFoldersDao {
             partitionIdentification
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
         """.formatted(SQLTableEnums.SAVED_FOLDERS.getType());
+
+    private static final String deleteSavedFolder = "DELETE FROM "
+            + SQLTableEnums.SAVED_FOLDERS.getType() + " WHERE path = ?";
 
     private static final String createSavedFolderTable = """
         CREATE TABLE IF NOT EXISTS %s (
@@ -126,6 +132,76 @@ public class ConfigurationSavedFoldersDao {
             return false;
         }
     }
+
+    /**
+     * Deletes the saved folder with the exact path and returns the number of rows removed.
+     * The caller owns the connection and transaction.
+     */
+    public static int deleteSavedFolder(Connection connection, String path) throws SQLException {
+        if (connection == null) {
+            throw new IllegalArgumentException("Connection must not be null");
+        }
+        if (path == null || path.isBlank()) {
+            throw new IllegalArgumentException("Saved folder path must not be blank");
+        }
+        try (PreparedStatement statement = connection.prepareStatement(deleteSavedFolder)) {
+            statement.setString(1, path);
+            return statement.executeUpdate();
+        }
+    }
+
+    public static boolean deleteSavedFolders(List<FolderInfo> paths) throws SQLException {
+        validatePaths(paths);
+        if (paths.isEmpty()) {
+            return false;
+        }
+        try (Connection connection = ConfigurationSqlConnection.connectToDatabase(
+                Main.conf.getAppDataPath(), Main.conf.getConfiguration_db_fileName())) {
+            if (connection == null || connection.isClosed()) {
+                throw new SQLException("Could not connect to the configuration database");
+            }
+            return deleteSavedFoldersInTransaction(connection, paths);
+        }
+    }
+
+    static boolean deleteSavedFoldersInTransaction(Connection connection, List<FolderInfo> paths) throws SQLException {
+        validatePaths(paths);
+        if (!connection.getAutoCommit()) {
+            throw new SQLException("A dedicated connection without an active transaction is required");
+        }
+        if (paths.isEmpty()) {
+            return false;
+        }
+        connection.setAutoCommit(false);
+        try (PreparedStatement statement = connection.prepareStatement(deleteSavedFolder)) {
+            boolean deleted = false;
+            for (FolderInfo folderInfo : paths) {
+                statement.setString(1, folderInfo.getFolderPath());
+                deleted |= statement.executeUpdate() > 0;
+            }
+            connection.commit();
+            return deleted;
+        } catch (SQLException e) {
+            try {
+                connection.rollback();
+            } catch (SQLException rollbackError) {
+                e.addSuppressed(rollbackError);
+            }
+            throw e;
+        }
+    }
+
+    private static void validatePaths(List<FolderInfo> paths) {
+        if (paths == null) {
+            throw new IllegalArgumentException("Saved folder paths must not be null");
+        }
+        for (FolderInfo path : paths) {
+            if (path == null || path.getFolderPath().isBlank()) {
+                throw new IllegalArgumentException("Saved folder path must not be blank");
+            }
+        }
+    }
+
 
     public static List<SavedFolderInfos> loadSavedFolderDetails(Connection connection, ModelMain model_Main) {
         if (Main.getProcessCancelled()) {

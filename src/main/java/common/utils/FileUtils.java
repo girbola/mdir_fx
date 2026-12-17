@@ -7,7 +7,6 @@ import com.girbola.filelisting.CheckMediaExistenceInFolder;
 import com.girbola.messages.Messages;
 import com.girbola.misc.Misc;
 import common.utils.date.DateUtils;
-
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.IOException;
@@ -675,5 +674,16 @@ public class FileUtils {
 
     public static boolean getIsConnected(Path path) {
         return Files.exists(path);
+    }
+
+    public static List<String> updateFileHistories(FileInfo fileInfoSource, String newFileHistoryText) {
+        try {
+            List<String> fileHistories = fileInfoSource.getFileHistories();
+            fileInfoSource.getFileHistories().add(newFileHistoryText);
+            return fileHistories;
+        } catch (Exception e) {
+            Messages.sprintfError("Cannot update file histories: " + fileInfoSource.getOrgPath() + " error: " + e);
+            return null;
+        }
     }
 }

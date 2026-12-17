@@ -1,0 +1,41 @@
+.startup-splash {
+    -fx-background-color: linear-gradient(to bottom right, #293d45, #171d25);
+    -fx-border-color: #69818b;
+    -fx-border-width: 1;
+}
+
+.splash-title {
+    -fx-text-fill: #f5f7f8;
+    -fx-font-size: 40px;
+    -fx-font-weight: bold;
+}
+
+.splash-description {
+    -fx-text-fill: #d7e3e7;
+    -fx-font-size: 15px;
+}
+
+.splash-version {
+    -fx-text-fill: #9eb4bc;
+    -fx-font-size: 12px;
+}
+
+.splash-status {
+    -fx-text-fill: #e5edef;
+    -fx-font-size: 12px;
+}
+
+.startup-splash .progress-bar {
+    -fx-pref-height: 8;
+    -fx-accent: #65b5c3;
+}
+
+.startup-splash .progress-bar > .track {
+    -fx-background-color: #34464e;
+    -fx-background-radius: 2;
+}
+
+.startup-splash .progress-bar > .bar {
+    -fx-background-radius: 2;
+    -fx-background-insets: 0;
+}
