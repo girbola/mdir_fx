@@ -17,26 +17,34 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.sql.SQLException;
+import java.time.DateTimeException;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
-import java.util.TreeMap;
+import java.util.TreeSet;
+import java.util.function.BooleanSupplier;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.concurrent.ScheduledService;
+import javafx.concurrent.Task;
 import javafx.scene.control.TableView;
 
-import static com.girbola.Main.simpleDates;
-import static com.girbola.controllers.main.tables.TableUtils.calculateDateDifferenceRatio;
 import static com.girbola.utils.folderscanner.FolderScanner.scanFolders;
 
 public class FolderInfoUtils {
 
     private static final String ERROR = FolderInfoUtils.class.getSimpleName();
+    private static final DateTimeFormatter STATUS_DATE_FORMATTER =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd HH.mm.ss", Locale.ROOT).withZone(ZoneOffset.UTC);
 
     public static boolean addFileInfoList(FolderInfo folderInfo, List<FileInfo> newList) {
         boolean changed = false;
@@ -50,8 +58,81 @@ public class FolderInfoUtils {
         return changed;
     }
 
+    /**
+     * Calculates and applies folder statistics synchronously on the calling thread.
+     * Use {@link #createFolderInfoStatusTask(FolderInfo)} when calculating in the background.
+     */
     public static void calculateFolderInfoStatus(FolderInfo folderInfo) {
-        Messages.sprintf("calculateFileInfoStatuses updateFolderInfos_FileInfo: " + folderInfo.getFolderPath());
+        FolderInfoStatusInput input = snapshotFolderInfoStatus(folderInfo);
+        if (input.files() == null) {
+            Messages.sprintf("Somehow fileInfo list were null!!!");
+            Main.setProcessCancelled(true);
+            Messages.errorSmth(ERROR, "", null, Misc.getLineNumber(), true);
+            return;
+        }
+
+        FolderInfoStatus status = calculateFolderInfoStatus(input, Main::getProcessCancelled);
+        if (status != null) {
+            applyFolderInfoStatus(folderInfo, status);
+        }
+    }
+
+    /**
+     * Creates a task that calculates folder statistics in the background and applies the
+     * resulting JavaFX properties from the task's succeeded callback on the FX thread.
+     * Create this task on the FX thread while the folder's file list is stable.
+     */
+    public static Task<Void> createFolderInfoStatusTask(FolderInfo folderInfo) {
+        FolderInfoStatusInput input = snapshotFolderInfoStatus(folderInfo);
+        return new Task<>() {
+            private FolderInfoStatus status;
+
+            @Override
+            protected Void call() {
+                if (input.files() == null) {
+                    throw new IllegalStateException("FolderInfo file list is null: " + input.folderPath());
+                }
+                status = calculateFolderInfoStatus(
+                        input, () -> isCancelled() || Main.getProcessCancelled());
+                return null;
+            }
+
+            @Override
+            protected void succeeded() {
+                super.succeeded();
+                if (status != null) {
+                    applyFolderInfoStatus(folderInfo, status);
+                }
+            }
+        };
+    }
+
+    private static FolderInfoStatusInput snapshotFolderInfoStatus(FolderInfo folderInfo) {
+        List<FileInfo> fileInfos = folderInfo.getFileInfoList();
+        if (fileInfos == null) {
+            return new FolderInfoStatusInput(folderInfo.getFolderPath(), null);
+        }
+
+        List<FileInfoStatusInput> files = new ArrayList<>(fileInfos.size());
+        for (FileInfo fileInfo : fileInfos) {
+            files.add(new FileInfoStatusInput(
+                    fileInfo.getSize(),
+                    fileInfo.isCopied(),
+                    fileInfo.isBad(),
+                    fileInfo.isConfirmed(),
+                    fileInfo.isGood(),
+                    fileInfo.isRaw(),
+                    fileInfo.isImage(),
+                    fileInfo.isVideo(),
+                    fileInfo.isIgnored() || fileInfo.isTableDuplicated(),
+                    fileInfo.getDate()));
+        }
+        return new FolderInfoStatusInput(folderInfo.getFolderPath(), List.copyOf(files));
+    }
+
+    private static FolderInfoStatus calculateFolderInfoStatus(
+            FolderInfoStatusInput input, BooleanSupplier isCancelled) {
+        Messages.sprintf("calculateFileInfoStatuses updateFolderInfos_FileInfo: " + input.folderPath());
 
         int badFiles = 0;
         int goodFiles = 0;
@@ -59,113 +140,135 @@ public class FolderInfoUtils {
         int rawFiles = 0;
         int videoFiles = 0;
         int confirmedFiles = 0;
-        long sizeOfFiles = 0;
         int copiedFiles = 0;
         int ignoredFiles = 0;
-        TreeMap<LocalDate, Integer> map = new TreeMap<>();
+        long sizeOfFiles = 0;
+        long minDate = Long.MAX_VALUE;
+        long maxDate = Long.MIN_VALUE;
+        TreeSet<LocalDate> uniqueDates = new TreeSet<>();
+        ZoneId localZone = ZoneId.systemDefault();
 
-        List<Long> dateCounter_list = new ArrayList<>();
-        if (folderInfo.getFileInfoList() == null) {
-            Messages.sprintf("Somehow fileInfo list were null!!!");
-            Main.setProcessCancelled(true);
-            Messages.errorSmth(ERROR, "", null, Misc.getLineNumber(), true);
-            return;
-        }
-
-        for (FileInfo fi : folderInfo.getFileInfoList()) {
-            if (Main.getProcessCancelled()) {
-                return;
+        for (FileInfoStatusInput file : input.files()) {
+            if (isCancelled.getAsBoolean()) {
+                return null;
             }
-            if (fi.isIgnored() || fi.isTableDuplicated()) {
-                Messages.sprintf("FileInfo were ignore or duplicated: " + fi.getOrgPath());
+            if (file.ignored()) {
                 ignoredFiles++;
-            } else {
-                sizeOfFiles += fi.getSize();
-                if (fi.isCopied()) {
-                    copiedFiles++;
-                }
-                if (fi.isBad()) {
-                    badFiles++;
-                }
-                if (fi.isConfirmed()) {
-                    confirmedFiles++;
-                }
-                if (fi.isGood()) {
-                    goodFiles++;
-                }
-
-                if (fi.isRaw()) {
-                    rawFiles++;
-                }
-                if (fi.isImage()) {
-                    imageFiles++;
-                }
-                if (fi.isVideo()) {
-                    videoFiles++;
-                }
-                if (fi.getDate() != 0) {
-                    dateCounter_list.add(fi.getDate());
-                } else {
-                    fi.getDate();
-                }
-
-                LocalDate localDate = null;
-                try {
-                    localDate = LocalDate.of(Integer.parseInt(simpleDates.getSdf_Year().format(fi.getDate())), Integer.parseInt(simpleDates.getSdf_Month().format(fi.getDate())), Integer.parseInt(simpleDates.getSdf_Day().format(fi.getDate())));
-
-                } catch (Exception ex) {
-                    Messages.errorSmth(ERROR, "", ex, Misc.getLineNumber(), true);
-                }
-
-                map.put(localDate, 0);
+                continue;
             }
-        }
-        Messages.sprintf("SIZES: " + sizeOfFiles + " Copied: " + copiedFiles + " files: " + (imageFiles + rawFiles + videoFiles) + " ignoredFiles: " + ignoredFiles);
-        folderInfo.setBadFiles(badFiles);
-        folderInfo.setConfirmed(confirmedFiles);
-        folderInfo.setCopied(copiedFiles);
-        folderInfo.setFolderFiles(imageFiles + rawFiles + videoFiles);
-        folderInfo.setFolderImageFiles(imageFiles);
-        folderInfo.setFolderRawFiles(rawFiles);
-        folderInfo.setFolderSize(sizeOfFiles);
-        folderInfo.setFolderVideoFiles(videoFiles);
-        folderInfo.setFolderVideoFiles(videoFiles);
-        folderInfo.setGoodFiles(goodFiles);
 
-        long min = 0;
-        long max = 0;
+            sizeOfFiles += file.size();
+            if (file.copied()) {
+                copiedFiles++;
+            }
+            if (file.bad()) {
+                badFiles++;
+            }
+            if (file.confirmed()) {
+                confirmedFiles++;
+            }
+            if (file.good()) {
+                goodFiles++;
+            }
+            if (file.raw()) {
+                rawFiles++;
+            }
+            if (file.image()) {
+                imageFiles++;
+            }
+            if (file.video()) {
+                videoFiles++;
+            }
 
-        if (Files.exists(Paths.get(folderInfo.getFolderPath()))) {
-            folderInfo.setConnected(true);
-        } else {
-            folderInfo.setConnected(false);
-        }
-        if (!dateCounter_list.isEmpty()) {
-            Collections.sort(dateCounter_list);
+            if (file.date() != 0) {
+                minDate = Math.min(minDate, file.date());
+                maxDate = Math.max(maxDate, file.date());
+            }
+
             try {
-                min = Collections.min(dateCounter_list);
-                max = Collections.max(dateCounter_list);
-
-            } catch (Exception ex) {
+                uniqueDates.add(Instant.ofEpochMilli(file.date()).atZone(localZone).toLocalDate());
+            } catch (DateTimeException ex) {
                 Messages.errorSmth(ERROR, "", ex, Misc.getLineNumber(), true);
             }
         }
 
-        folderInfo.setMinDate(simpleDates.getSdf_ymd_hms_minusDots_default().format(min));
-        folderInfo.setMaxDate(simpleDates.getSdf_ymd_hms_minusDots_default().format(max));
+        if (minDate == Long.MAX_VALUE) {
+            minDate = 0;
+            maxDate = 0;
+        }
+        Path folderPath = Paths.get(input.folderPath());
+        Path fileName = folderPath.getFileName();
+        double dateDifferenceRatio = uniqueDates.isEmpty()
+                ? 0
+                : ChronoUnit.DAYS.between(uniqueDates.first(), uniqueDates.last());
 
-        double dateDifferenceRatio = calculateDateDifferenceRatio(map);
-        folderInfo.setDateDifferenceRatio(dateDifferenceRatio);
-        // sprintf("Datedifference ratio completed");
-        // folderInfo.setDateDifferenceRatio(0);
-        dateCounter_list.clear();
-        badFiles = 0;
-        goodFiles = 0;
-        imageFiles = 0;
-        rawFiles = 0;
-        videoFiles = 0;
-        confirmedFiles = 0;
+        Messages.sprintf("SIZES: " + sizeOfFiles + " Copied: " + copiedFiles + " files: "
+                + (imageFiles + rawFiles + videoFiles) + " ignoredFiles: " + ignoredFiles);
+        return new FolderInfoStatus(
+                badFiles,
+                confirmedFiles,
+                copiedFiles,
+                imageFiles + rawFiles + videoFiles,
+                imageFiles,
+                rawFiles,
+                sizeOfFiles,
+                videoFiles,
+                fileName == null ? folderPath.toString() : fileName.toString(),
+                dateDifferenceRatio,
+                goodFiles,
+                Files.exists(folderPath),
+                STATUS_DATE_FORMATTER.format(Instant.ofEpochMilli(minDate)),
+                STATUS_DATE_FORMATTER.format(Instant.ofEpochMilli(maxDate)));
+    }
 
+    private static void applyFolderInfoStatus(FolderInfo folderInfo, FolderInfoStatus status) {
+        folderInfo.setBadFiles(status.badFiles());
+        folderInfo.setConfirmed(status.confirmedFiles());
+        folderInfo.setCopied(status.copiedFiles());
+        folderInfo.setFolderFiles(status.folderFiles());
+        folderInfo.setFolderImageFiles(status.imageFiles());
+        folderInfo.setFolderRawFiles(status.rawFiles());
+        folderInfo.setFolderSize(status.sizeOfFiles());
+        folderInfo.setFolderVideoFiles(status.videoFiles());
+        folderInfo.setJustFolderName(status.justFolderName());
+        folderInfo.setDateDifferenceRatio(status.dateDifferenceRatio());
+        folderInfo.setGoodFiles(status.goodFiles());
+        folderInfo.setConnected(status.connected());
+        folderInfo.setMinDate(status.minDate());
+        folderInfo.setMaxDate(status.maxDate());
+    }
+
+    private record FileInfoStatusInput(
+            long size,
+            boolean copied,
+            boolean bad,
+            boolean confirmed,
+            boolean good,
+            boolean raw,
+            boolean image,
+            boolean video,
+            boolean ignored,
+            long date) {
+    }
+
+    private record FolderInfoStatusInput(String folderPath, List<FileInfoStatusInput> files) {
+    }
+
+    private record FolderInfoStatus(
+            int badFiles,
+            int confirmedFiles,
+            int copiedFiles,
+            int folderFiles,
+            int imageFiles,
+            int rawFiles,
+            long sizeOfFiles,
+            int videoFiles,
+            String justFolderName,
+            double dateDifferenceRatio,
+            int goodFiles,
+            boolean connected,
+            String minDate,
+            String maxDate) {
     }
 
     /**

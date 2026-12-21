@@ -59,6 +59,11 @@ public class OptionsController {
                     Messages.warningText(Main.bundle.getString("noFilePermissions"));
                     return;
                 }
+                String driveSerialNumber = OSHI_Utils.getDriveSerialNumber(file.getAbsolutePath());
+                if (driveSerialNumber == null) {
+                    Messages.warningText("Can't find current path. Check you folder access");
+                    return;
+                }
                 WorkDirSQL workDirSQL = new WorkDirSQL(Paths.get(file.getAbsolutePath()));
 
                 Messages.sprintf("folder path is now: " + file.toString());
@@ -69,7 +74,7 @@ public class OptionsController {
                     return;
                 }
 
-                Main.conf.setWorkDirSerialNumber(OSHI_Utils.getDriveSerialNumber((file.toPath().getRoot()).toString()));
+                Main.conf.setWorkDirSerialNumber(driveSerialNumber);
                 workDir_input.setText(Main.conf.getWorkDir());
                 ConfigurationSQLHandler.updateConfiguration();
 

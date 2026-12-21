@@ -13,6 +13,7 @@ import java.awt.image.BufferedImage;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Iterator;
+import java.util.List;
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReadParam;
 import javax.imageio.ImageReader;
@@ -33,6 +34,15 @@ public class FileUtilsTest {
 
     Logger log = Logger.getLogger(FileUtilsTest.class.getName());
     final private Path srcTest = Paths.get("src", "test", "resources", "in", "IMG.jpg");
+
+    @Test
+    void updatesMissingFileHistory() {
+        FileInfo fileInfo = new FileInfo();
+        fileInfo.setOrgPath("missing-history.jpg");
+        fileInfo.setFileHistories(null);
+
+        assertEquals(List.of("moved"), FileUtils.updateFileHistories(fileInfo, "moved"));
+    }
 
     @Test
     public void testHash() {

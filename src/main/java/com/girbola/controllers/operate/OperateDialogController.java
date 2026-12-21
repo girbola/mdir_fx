@@ -4,14 +4,30 @@ import com.girbola.Main;
 import com.girbola.controllers.main.ModelOperate;
 import com.girbola.fileinfo.FileInfo;
 import com.girbola.messages.Messages;
+import java.util.Arrays;
 import java.util.List;
+import java.util.function.Function;
+import javafx.beans.property.ReadOnlyStringWrapper;
+import javafx.collections.FXCollections;
+import javafx.collections.transformation.FilteredList;
+import javafx.collections.transformation.SortedList;
 import javafx.concurrent.Task;
 import javafx.fxml.FXML;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
-import javafx.scene.control.TextArea;
+import javafx.scene.control.TableCell;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
+import javafx.scene.control.Tooltip;
+import javafx.scene.control.OverrunStyle;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.VBox;
 import javafx.util.converter.NumberStringConverter;
 
 import java.util.ResourceBundle;
@@ -130,33 +146,70 @@ public class OperateDialogController {
 	}
 
 	private void showPreview(List<CopyDryRun.PreviewEntry> entries) {
+		Alert alert = Messages.createAlert(Alert.AlertType.INFORMATION);
+		alert.setTitle("Copy dry run");
+		alert.setHeaderText("Copy operation preview");
+		alert.getDialogPane().setContent(createPreviewContent(entries));
+		alert.getDialogPane().setPrefSize(1050, 550);
+		alert.setResizable(true);
+		alert.showAndWait();
+	}
+
+	static VBox createPreviewContent(List<CopyDryRun.PreviewEntry> entries) {
 		long copies = entries.stream().filter(entry -> entry.status() == CopyDryRun.Status.COPY).count();
 		long renames = entries.stream().filter(entry -> entry.status() == CopyDryRun.Status.RENAME).count();
 		long duplicates = entries.stream().filter(entry -> entry.status() == CopyDryRun.Status.DUPLICATE).count();
 		long invalid = entries.stream().filter(entry -> entry.status() == CopyDryRun.Status.INVALID).count();
 		String summary = "Files: " + entries.size() + " | Copies: " + copies + " | Renames: " + renames
 				+ " | Duplicates: " + duplicates + " | Issues: " + invalid
-				+ "\n\nThis preview does not modify files or the workdir database.";
+				+ "\nThis preview does not modify files or the workdir database.";
 
-		TextArea details = new TextArea();
-		details.setEditable(false);
-		details.setWrapText(false);
-		details.setPrefColumnCount(100);
-		details.setPrefRowCount(20);
-		details.setText(entries.stream()
-				.map(entry -> entry.status() + " | " + entry.source()
-						+ (entry.destination().isBlank() ? "" : " -> " + entry.destination())
-						+ " | " + entry.detail())
-				.reduce((left, right) -> left + System.lineSeparator() + right)
-				.orElse("No files to inspect."));
+		Label summaryLabel = new Label(summary);
+		summaryLabel.setWrapText(true);
+		ComboBox<String> statusFilter = new ComboBox<>();
+		statusFilter.getItems().add("All");
+		Arrays.stream(CopyDryRun.Status.values()).map(Enum::name).forEach(statusFilter.getItems()::add);
+		statusFilter.setValue("All");
+		Label filterLabel = new Label("Status:");
+		filterLabel.setLabelFor(statusFilter);
+		HBox filterRow = new HBox(8, filterLabel, statusFilter);
+		filterRow.setAlignment(Pos.CENTER_LEFT);
 
-		Alert alert = Messages.createAlert(Alert.AlertType.INFORMATION);
-		alert.setTitle("Copy dry run");
-		alert.setHeaderText("Copy operation preview");
-		alert.setContentText(summary);
-		alert.getDialogPane().setExpandableContent(details);
-		alert.getDialogPane().setExpanded(true);
-		alert.showAndWait();
+		FilteredList<CopyDryRun.PreviewEntry> filtered = new FilteredList<>(FXCollections.observableArrayList(entries));
+		statusFilter.valueProperty().addListener((observable, oldValue, value) ->
+				filtered.setPredicate(entry -> "All".equals(value) || entry.status().name().equals(value)));
+		SortedList<CopyDryRun.PreviewEntry> sorted = new SortedList<>(filtered);
+		TableView<CopyDryRun.PreviewEntry> table = new TableView<>(sorted);
+		sorted.comparatorProperty().bind(table.comparatorProperty());
+		table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+		table.setPlaceholder(new Label("No files to display."));
+		table.getColumns().add(previewColumn("Status", entry -> entry.status().name(), 100, false));
+		table.getColumns().add(previewColumn("Source", CopyDryRun.PreviewEntry::source, 320, true));
+		table.getColumns().add(previewColumn("Destination", CopyDryRun.PreviewEntry::destination, 320, true));
+		table.getColumns().add(previewColumn("Details", CopyDryRun.PreviewEntry::detail, 260, false));
+		VBox.setVgrow(table, Priority.ALWAYS);
+
+		VBox content = new VBox(10, summaryLabel, filterRow, table);
+		content.setPadding(new Insets(8));
+		content.setPrefSize(1020, 460);
+		return content;
+	}
+
+	private static TableColumn<CopyDryRun.PreviewEntry, String> previewColumn(
+			String title, Function<CopyDryRun.PreviewEntry, String> value, double width, boolean path) {
+		TableColumn<CopyDryRun.PreviewEntry, String> column = new TableColumn<>(title);
+		column.setPrefWidth(width);
+		column.setCellValueFactory(cell -> new ReadOnlyStringWrapper(value.apply(cell.getValue())));
+		column.setCellFactory(ignored -> new TableCell<>() {
+			@Override
+			protected void updateItem(String item, boolean empty) {
+				super.updateItem(item, empty);
+				setText(empty ? null : item);
+				setTooltip(empty || item == null || item.isBlank() ? null : new Tooltip(item));
+				setTextOverrun(path ? OverrunStyle.CENTER_ELLIPSIS : OverrunStyle.ELLIPSIS);
+			}
+		});
+		return column;
 	}
 
 	private void setPreviewButtonsEnabled(boolean enabled) {

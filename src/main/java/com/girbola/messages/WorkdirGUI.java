@@ -133,6 +133,10 @@ public class WorkdirGUI {
                 String driveSerialNumber = OSHI_Utils.getDriveSerialNumber(String.valueOf(workDir));
 
                 String workDirSerialNumber = Main.conf.getWorkDirSerialNumber();
+                if (driveSerialNumber == null || workDirSerialNumber == null) {
+                    Messages.sprintfError("Cannot verify work directory drive identity: " + workDir);
+                    return;
+                }
                 if (!driveSerialNumber.isEmpty() || !workDirSerialNumber.isEmpty()) {
                     if (driveSerialNumber.equals(workDirSerialNumber)) {
                         Messages.sprintf("Driver letter is same: " + workDir + " current workDirSerialNumber: " + workDirSerialNumber);

@@ -2,9 +2,14 @@ package com.girbola.controllers.folderscanner;
 
 import common.utils.OSHI_Utils;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.mockito.MockedStatic;
+import java.nio.file.Path;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.Mockito.mockStatic;
 
 public class SelectedFolderUtilsTest {
@@ -52,5 +57,14 @@ public class SelectedFolderUtilsTest {
     void getDriveSerialNumberFromPathHandlesNullPathGracefully() {
         String result = SelectedFolderUtils.getDriveSerialNumberFromPath(null);
         assertEquals("", result);
+    }
+
+    @Test
+    void missingSelectedFolderHasNoDriveIdentity(@TempDir Path tempDir) {
+        SelectedFolder folder = SelectedFolder.create(tempDir.resolve("missing"), true, true, false, false);
+
+        assertNotNull(folder);
+        assertFalse(folder.isConnected());
+        assertNull(folder.getDriveSerialNumber());
     }
 }

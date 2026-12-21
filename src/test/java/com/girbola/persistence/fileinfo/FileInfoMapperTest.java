@@ -28,4 +28,16 @@ class FileInfoMapperTest {
                 CopyLifecycleState.PROCESS.name());
         assertTrue(FileInfoEnum.getCreateTableSQL("fileinfo").contains("copyLifecycleState TEXT"));
     }
+
+    @Test
+    void bindsNullFileHistoryWithoutFailing() throws SQLException {
+        PreparedStatement statement = mock(PreparedStatement.class);
+        FileInfo fileInfo = new FileInfo();
+        fileInfo.setOrgPath("missing-history.jpg");
+        fileInfo.setFileHistories(null);
+
+        assertTrue(FileInfoMapper.bindToFileInfoStatement(statement, fileInfo));
+        verify(statement).setString(FileInfoEnum.FILEHISTORIES.getBindIndex(), null);
+        verify(statement).addBatch();
+    }
 }

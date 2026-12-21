@@ -677,13 +677,13 @@ public class FileUtils {
     }
 
     public static List<String> updateFileHistories(FileInfo fileInfoSource, String newFileHistoryText) {
-        try {
-            List<String> fileHistories = fileInfoSource.getFileHistories();
-            fileInfoSource.getFileHistories().add(newFileHistoryText);
-            return fileHistories;
-        } catch (Exception e) {
-            Messages.sprintfError("Cannot update file histories: " + fileInfoSource.getOrgPath() + " error: " + e);
-            return null;
+        List<String> existingHistories = fileInfoSource.getFileHistories();
+        if (existingHistories == null) {
+            Messages.sprintfError("File history is missing for: " + fileInfoSource.getOrgPath());
         }
+        List<String> updatedHistories = existingHistories == null
+                ? new ArrayList<>() : new ArrayList<>(existingHistories);
+        updatedHistories.add(newFileHistoryText);
+        return updatedHistories;
     }
 }

@@ -101,6 +101,7 @@ class MergeMoveServiceTest {
         FileInfo sourceFile = new FileInfo();
         sourceFile.setOrgPath(sourcePath.toString());
         sourceFile.setSize(Files.size(sourcePath));
+        sourceFile.setFileHistories(List.of("original history"));
         FolderInfo sourceFolder = folder(tempDir.resolve("source-folder"), sourceFile);
         FolderInfo destinationFolder = folder(destinationPath);
 
@@ -121,6 +122,8 @@ class MergeMoveServiceTest {
         assertTrue(sourceFolder.getFileInfoList().isEmpty());
         assertEquals(List.of(sourceFile), destinationFolder.getFileInfoList());
         assertEquals(movedPath.toString(), sourceFile.getOrgPath());
+        assertEquals("original history", sourceFile.getFileHistories().get(0));
+        assertEquals(2, sourceFile.getFileHistories().size());
         assertTrue(sourceFile.getFileHistories().stream()
                 .anyMatch(history -> history.contains(sourcePath.toString())
                         && history.contains(movedPath.toString())));

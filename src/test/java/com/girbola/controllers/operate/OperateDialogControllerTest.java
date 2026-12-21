@@ -27,8 +27,13 @@ import javafx.event.Event;
 import javafx.event.EventHandler;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
+import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import javafx.stage.WindowEvent;
 import org.junit.jupiter.api.BeforeAll;
@@ -261,6 +266,55 @@ class OperateDialogControllerTest {
         FutureTask<T> task = new FutureTask<>(action);
         Platform.runLater(task);
         return task.get(20, TimeUnit.SECONDS);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void previewShowsSortableColumnsAndFiltersByStatus() throws Exception {
+        runFx(() -> {
+            CopyDryRun.PreviewEntry duplicate = new CopyDryRun.PreviewEntry(
+                    "z-source", "z-destination", CopyDryRun.Status.DUPLICATE, "Already exists");
+            CopyDryRun.PreviewEntry copy = new CopyDryRun.PreviewEntry(
+                    "a-source", "a-destination", CopyDryRun.Status.COPY, "Ready to copy");
+            CopyDryRun.PreviewEntry invalid = new CopyDryRun.PreviewEntry(
+                    null, "", CopyDryRun.Status.INVALID, "Missing source");
+            VBox content = OperateDialogController.createPreviewContent(List.of(duplicate, copy, invalid));
+            Label summary = (Label) content.getChildren().get(0);
+            HBox filterRow = (HBox) content.getChildren().get(1);
+            ComboBox<String> filter = (ComboBox<String>) filterRow.getChildren().get(1);
+            TableView<CopyDryRun.PreviewEntry> table =
+                    (TableView<CopyDryRun.PreviewEntry>) content.getChildren().get(2);
+
+            assertTrue(summary.getText().contains("Files: 3 | Copies: 1 | Renames: 0 | Duplicates: 1 | Issues: 1"));
+            assertEquals(List.of("Status", "Source", "Destination", "Details"),
+                    table.getColumns().stream().map(TableColumn::getText).toList());
+            assertEquals(3, table.getItems().size());
+            assertEquals("z-source", table.getColumns().get(1).getCellObservableValue(0).getValue());
+            assertEquals("z-destination", table.getColumns().get(2).getCellObservableValue(0).getValue());
+
+            filter.setValue("DUPLICATE");
+            assertEquals(List.of(duplicate), table.getItems());
+            filter.setValue("All");
+            TableColumn<CopyDryRun.PreviewEntry, ?> sourceColumn = table.getColumns().get(1);
+            sourceColumn.setSortType(TableColumn.SortType.ASCENDING);
+            table.getSortOrder().add(sourceColumn);
+            table.sort();
+            assertEquals(List.of(invalid, copy, duplicate), table.getItems());
+            return null;
+        });
+    }
+
+    @Test
+    void emptyPreviewShowsZeroCounts() throws Exception {
+        runFx(() -> {
+            VBox content = OperateDialogController.createPreviewContent(List.of());
+            Label summary = (Label) content.getChildren().get(0);
+            TableView<?> table = (TableView<?>) content.getChildren().get(2);
+            assertTrue(summary.getText().contains("Files: 0"));
+            assertTrue(table.getItems().isEmpty());
+            assertEquals("No files to display.", ((Label) table.getPlaceholder()).getText());
+            return null;
+        });
     }
 
     @Test

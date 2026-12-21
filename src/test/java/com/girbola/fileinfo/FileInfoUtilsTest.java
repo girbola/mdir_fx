@@ -35,6 +35,12 @@ public class FileInfoUtilsTest {
     Path tempDir;
 
     @Test
+    void missingOriginalPathHasNoDriveIdentity() {
+        FileInfo fileInfo = new FileInfo(tempDir.resolve("missing.jpg").toString(), 1);
+        assertNull(fileInfo.getOrgPathDriveSerialNumber());
+    }
+
+    @Test
     void createFileInfo_plainJpegWithoutExifThumbnailDoesNotCrash() throws IOException {
         Path imagePath = tempDir.resolve("plain-no-exif.jpg");
         BufferedImage image = new BufferedImage(4, 4, BufferedImage.TYPE_INT_RGB);
@@ -46,6 +52,8 @@ public class FileInfoUtilsTest {
         assertNotNull(fileInfo);
         assertEquals(imagePath.toString(), fileInfo.getOrgPath());
         assertTrue(fileInfo.isImage());
+        fileInfo.getFileHistories().add("updated");
+        assertEquals(2, fileInfo.getFileHistories().size());
     }
 
     @Test

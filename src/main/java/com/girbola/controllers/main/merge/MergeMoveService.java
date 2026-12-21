@@ -4,7 +4,6 @@ import com.girbola.controllers.main.tables.FolderInfoUtils;
 import com.girbola.controllers.main.tables.model.FolderInfo;
 import com.girbola.fileinfo.FileInfo;
 import common.utils.FileUtils;
-
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;

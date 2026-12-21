@@ -26,11 +26,16 @@ public class WorkdirUtils {
         File file = dc.showDialog(Main.getMain_stage());
         if (file != null) {
             if (Files.exists(file.toPath())) {
+                String driveSerialNumber = OSHI_Utils.getDriveSerialNumber(file.getAbsolutePath());
+                if (driveSerialNumber == null) {
+                    Messages.warningText("Can't find current path. Check you folder access");
+                    return;
+                }
 
                 Messages.sprintf("folder path is now: " + file.toString());
                 Main.conf.setWorkDir(file.toString());
 
-                Main.conf.setWorkDirSerialNumber(OSHI_Utils.getDriveSerialNumber((file.toPath().getRoot()).toString()));
+                Main.conf.setWorkDirSerialNumber(driveSerialNumber);
                 ConfigurationSQLHandler.updateConfiguration();
 
             } else {

@@ -1,11 +1,13 @@
 package com.girbola.controllers.main.tables;
 
+import com.girbola.Main;
 import com.girbola.controllers.main.tables.model.FolderInfo;
 import com.girbola.fileinfo.FileInfo;
 import com.girbola.utils.FileInfoUtils;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -14,6 +16,46 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class FolderInfoUtilsTest {
+
+    @Test
+    void calculatesFolderStatusFromFileMetadata() {
+        boolean processCancelled = Main.getProcessCancelled();
+        Main.setProcessCancelled(false);
+        try {
+            FileInfo image = goodFile(100, Instant.parse("2024-01-01T12:00:00Z").toEpochMilli());
+            image.setImage(true);
+            image.setCopied(true);
+
+            FileInfo video = new FileInfo();
+            video.setSize(200);
+            video.setDate(Instant.parse("2024-01-03T12:00:00Z").toEpochMilli());
+            video.setVideo(true);
+            video.setBad(true);
+
+            FileInfo ignored = new FileInfo();
+            ignored.setSize(500);
+            ignored.setIgnored(true);
+            ignored.setRaw(true);
+
+            FolderInfo folder = folder("status-test", image, video, ignored);
+            FolderInfoUtils.calculateFolderInfoStatus(folder);
+
+            assertEquals(1, folder.getBadFiles());
+            assertEquals(1, folder.getConfirmed());
+            assertEquals(1, folder.getCopied());
+            assertEquals(2, folder.getFolderFiles());
+            assertEquals(1, folder.getFolderImageFiles());
+            assertEquals(0, folder.getFolderRawFiles());
+            assertEquals(1, folder.getFolderVideoFiles());
+            assertEquals(300, folder.getFolderSize());
+            assertEquals(1, folder.getGoodFiles());
+            assertEquals(2.0, folder.getDateDifferenceRatio());
+            assertEquals("2024-01-01 12.00.00", folder.getMinDate());
+            assertEquals("2024-01-03 12.00.00", folder.getMaxDate());
+        } finally {
+            Main.setProcessCancelled(processCancelled);
+        }
+    }
 
     @Test
     void correctsBadSourceDateFromUniqueSameSizeConfirmedDestination() {

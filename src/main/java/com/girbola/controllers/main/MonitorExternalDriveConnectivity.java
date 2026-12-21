@@ -73,9 +73,10 @@ public class MonitorExternalDriveConnectivity extends ScheduledService<Void> {
 		if (!Files.exists(Paths.get(Main.conf.getWorkDir()))) {
 			disConnectedDrive("checkWorkDirConnected destination drive is not connected");
 		} else {
-			String driveSerialNumber = OSHI_Utils.getDriveSerialNumber(Paths.get(Main.conf.getWorkDir()).getRoot().toString());
+			String driveSerialNumber = OSHI_Utils.getDriveSerialNumber(Main.conf.getWorkDir());
 //			Messages.sprintf("testSerial is: " + driveSerialNumber);
-			if (Main.conf.getWorkDirSerialNumber().equals(driveSerialNumber)) {
+			String savedSerialNumber = Main.conf.getWorkDirSerialNumber();
+			if (driveSerialNumber != null && savedSerialNumber != null && savedSerialNumber.equals(driveSerialNumber)) {
 				driveConnected();
 				Messages.sprintf("Workd dir is connected: " + Main.conf.getWorkDir());
 			} else {

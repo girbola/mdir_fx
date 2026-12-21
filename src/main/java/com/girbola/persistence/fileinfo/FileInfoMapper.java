@@ -34,7 +34,14 @@ public class FileInfoMapper {
                     case CUSTOM_GPS_COORDINATES -> pstmt.setBoolean(index, fileInfo.isCustomGpsCoordinates());
                     case DATE -> pstmt.setLong(index, fileInfo.getDate());
                     case EVENT -> pstmt.setString(index, fileInfo.getEvent());
-                    case FILEHISTORIES -> pstmt.setString(index, convertFileHistoriesToString(fileInfo.getFileHistories()));
+                    case FILEHISTORIES -> {
+                        List<String> histories = fileInfo.getFileHistories();
+                        if (histories == null) {
+                            Messages.sprintfError("File history is missing for: " + fileInfo.getOrgPath()
+                                    + "; saving it as null");
+                        }
+                        pstmt.setString(index, histories == null ? null : convertFileHistoriesToString(histories));
+                    }
                     case GOOD -> pstmt.setBoolean(index, fileInfo.isGood());
                     case COPIED -> pstmt.setBoolean(index, fileInfo.isCopied());
                     case COPY_LIFECYCLE_STATE -> pstmt.setString(index, fileInfo.getCopyLifecycleState().name());

@@ -1,10 +1,11 @@
 package common.utils;
 
 import org.junit.jupiter.api.Test;
-import oshi.SystemInfo;
+import org.junit.jupiter.api.io.TempDir;
 import oshi.hardware.HWDiskStore;
-import oshi.hardware.HardwareAbstractionLayer;
+import oshi.hardware.HWPartition;
 
+import java.nio.file.Path;
 import java.util.Collections;
 import java.util.Map;
 
@@ -21,22 +22,28 @@ public class OSHI_UtilsTest {
      */
 
     @Test
-    public void shouldReturnNullWhenPathIsNotAMountPoint() {
-        // Given
-        String path = "/non/existing/path";
+    public void shouldReturnNullWhenPathIsNotAMountPoint(@TempDir Path tempDir) {
+        String path = tempDir.resolve("missing").toString();
+        assertNull(OSHI_Utils.getDriveSerialNumber(path));
+        assertNull(OSHI_Utils.getDriveSerialNumber(path, Collections.emptyList()));
+    }
+
+    @Test
+    public void existingPathStillUsesFallbackWhenNoDiskMatches(@TempDir Path tempDir) {
+        String serial = OSHI_Utils.getDriveSerialNumber(tempDir.toString(), Collections.emptyList());
+        assertNotNull(serial);
+        assertTrue(serial.startsWith("fallback:"));
+    }
+
+    @Test
+    public void existingPathUsesMatchingDiskIdentity(@TempDir Path tempDir) {
         HWDiskStore disk = mock(HWDiskStore.class);
-        when(disk.getPartitions()).thenReturn(Collections.emptyList());
+        HWPartition partition = mock(HWPartition.class);
+        when(disk.getPartitions()).thenReturn(Collections.singletonList(partition));
+        when(partition.getMountPoint()).thenReturn(tempDir.toAbsolutePath().getRoot().toString());
+        when(partition.getUuid()).thenReturn("partition-id");
 
-        SystemInfo si = mock(SystemInfo.class);
-        HardwareAbstractionLayer hal = mock(HardwareAbstractionLayer.class);
-        when(si.getHardware()).thenReturn(hal);
-        when(hal.getDiskStores()).thenReturn(Collections.singletonList(disk));
-
-        // When
-        String serial = OSHI_Utils.getDriveSerialNumber(path);
-
-        // Then
-        assertNull(serial);
+        assertEquals("partition-id", OSHI_Utils.getDriveSerialNumber(tempDir.toString(), Collections.singletonList(disk)));
     }
 
     @Test

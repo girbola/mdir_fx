@@ -640,7 +640,9 @@ public class FileInfoUtils {
     public static int checkWorkDir(FileInfo fileInfo) {
         if (Main.conf.getDrive_connected()) {
             if (!fileInfo.getWorkDir().equals("null")) {
-                if (fileInfo.getWorkDir().contains(Main.conf.getWorkDir().toString()) && Main.conf.getWorkDirSerialNumber().equals(fileInfo.getWorkDirDriveSerialNumber())) {
+                if (fileInfo.getWorkDir().contains(Main.conf.getWorkDir().toString())
+                        && Main.conf.getWorkDirSerialNumber() != null
+                        && Main.conf.getWorkDirSerialNumber().equals(fileInfo.getWorkDirDriveSerialNumber())) {
                     if (Files.exists(Paths.get(fileInfo.getWorkDir()))) {
                         return 0;
                     } else {
@@ -958,7 +960,7 @@ public class FileInfoUtils {
             }
 
             fileInfo.setFileHistories(
-                    Arrays.asList(LocalDateTime.now() + " FileInfo created. PATH=" + fileInfo.getOrgPath()));
+                    new ArrayList<>(List.of(LocalDateTime.now() + " FileInfo created. PATH=" + fileInfo.getOrgPath())));
             long endTime = System.currentTimeMillis();
             //Messages.sprintf("########FileInfo created in " + (endTime - startTime) + " ms ################");
             return fileInfo;

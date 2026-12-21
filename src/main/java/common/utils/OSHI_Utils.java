@@ -69,15 +69,31 @@ public class OSHI_Utils {
     private OSHI_Utils() {
     }
 
+    /** Returns null if the path does not exist or cannot be accessed. */
     public static String getDriveSerialNumber(String path) {
-        DriveIdentity identity = resolveDriveIdentity(path, getHWDiskStore());
-        if (!identity.identifier().isBlank()) {
-            return identity.identifier();
+        if (!drivePathExists(path)) {
+            return null;
         }
-        return buildFallbackDriveIdentifier(path);
+        return resolveDriveSerialNumber(path, getHWDiskStore());
     }
 
+    /** Returns null if the path does not exist or cannot be accessed. */
     public static String getDriveSerialNumber(String path, List<HWDiskStore> hardwareDisks) {
+        if (!drivePathExists(path)) {
+            return null;
+        }
+        return resolveDriveSerialNumber(path, hardwareDisks);
+    }
+
+    private static boolean drivePathExists(String path) {
+        if (Files.exists(Paths.get(path))) {
+            return true;
+        }
+        Messages.sprintfError("Cannot resolve drive identifier; path does not exist or is inaccessible: " + path);
+        return false;
+    }
+
+    private static String resolveDriveSerialNumber(String path, List<HWDiskStore> hardwareDisks) {
         DriveIdentity identity = resolveDriveIdentity(path, hardwareDisks);
         if (!identity.identifier().isBlank()) {
             return identity.identifier();
