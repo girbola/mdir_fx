@@ -1,8 +1,6 @@
 
 package com.girbola.controllers.main.tables;
 
-import common.utils.StylesheetUtils;
-
 import com.girbola.MDir_Stylesheets_Constants;
 import com.girbola.Main;
 import com.girbola.SceneNameType;
@@ -26,6 +24,7 @@ import com.girbola.sql.SQL_Utils;
 import com.girbola.utils.CommonUserFolders;
 import common.utils.Conversion;
 import common.utils.FileUtils;
+import common.utils.StylesheetUtils;
 import common.utils.date.DateUtils;
 import common.utils.ui.ScreenUtils;
 import java.io.File;
@@ -75,7 +74,6 @@ import javafx.stage.Stage;
 import lombok.extern.java.Log;
 
 import static com.girbola.Main.bundle;
-import static com.girbola.Main.conf;
 import static com.girbola.Main.simpleDates;
 import static com.girbola.concurrency.ConcurrencyUtils.exec;
 import static com.girbola.concurrency.ConcurrencyUtils.getExecCounter;
@@ -676,7 +674,7 @@ public class TableUtils {
             SQL_Utils.commitChanges(configurationConnection);
             SQL_Utils.closeConnection(configurationConnection);
         } catch (Exception e) {
-            Messages.warningText(Main.bundle.getString("cannotSaveFoldernfoToDatabase"));
+            Messages.warningText(Main.bundle.getString("cannotSaveFolderInfoToDatabase"));
         }
 
     }
