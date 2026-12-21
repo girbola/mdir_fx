@@ -3,7 +3,6 @@ package com.girbola.persistence.folderinfo;
 import com.girbola.Main;
 import com.girbola.controllers.main.SQLTableEnums;
 import com.girbola.controllers.main.tables.model.FolderInfo;
-
 import com.girbola.controllers.main.tables.tabletype.FolderInfoEnum;
 import com.girbola.fileinfo.FileInfo;
 import com.girbola.fileinfo.FileInfoEnum;
@@ -12,18 +11,19 @@ import com.girbola.persistence.fileinfo.FileInfoDao;
 import com.girbola.persistence.fileinfo.FileInfoMapper;
 import com.girbola.persistence.fileinfo.FileInfoSqlConnectionFactory;
 import com.girbola.sql.SQL_Utils;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.Map;
-import lombok.Getter;
-
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.sql.*;
-import java.util.Arrays;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import lombok.Getter;
 
 @Getter
 public class FolderInfoDao {
@@ -175,7 +175,7 @@ public class FolderInfoDao {
      */
     public static FolderInfo loadFolderInfo(String path) {
         if (path == null || path.isEmpty()) {
-            Messages.sprintfError("Invalid path provided");
+            Messages.sprintfError("Path does not have FolderInfo data available. Path is null or empty.");
             return null;
         }
 
@@ -183,22 +183,20 @@ public class FolderInfoDao {
         Messages.sprintf("Loading FolderInfo from: " + src);
 
         if (!Files.exists(src)) {
-            Messages.sprintfError("[DEBUG] loadFolderInfo - Database file not found at: " + src);
+            Messages.sprintf("Database file not found at: " + src + ". Returning null.");
             return null;
         }
 
         Connection connectionFileInfos = null;
         boolean success = false;
 
-                /*
+/*
         List<FileInfo> goods
         List<FileInfo> those which couldnt load bevause sql paths were not found or something else
 
         returning Map<String, List<FileInfo>> failedLoads = new HashMap<>();
         example: failedLoads.put("Failed to load", new ArrayList<>());
-
-
-         */
+*/
 
         try {
             connectionFileInfos = FileInfoSqlConnectionFactory.connectToDatabase(path, Main.conf.getMdir_db_fileName());

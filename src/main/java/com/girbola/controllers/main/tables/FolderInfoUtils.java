@@ -7,6 +7,7 @@ import com.girbola.fileinfo.FileInfo;
 import com.girbola.messages.Messages;
 import com.girbola.misc.Misc;
 import com.girbola.persistence.configuration.ConfigurationSavedFoldersDao;
+import com.girbola.persistence.folderinfo.FolderInfoDao;
 import com.girbola.sql.SQL_Utils;
 import com.girbola.utils.FileInfoUtils;
 import common.utils.FileUtils;
@@ -19,15 +20,19 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.TreeMap;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.concurrent.ScheduledService;
 import javafx.scene.control.TableView;
 
 import static com.girbola.Main.simpleDates;
 import static com.girbola.controllers.main.tables.TableUtils.calculateDateDifferenceRatio;
+import static com.girbola.utils.folderscanner.FolderScanner.scanFolders;
 
 public class FolderInfoUtils {
 
@@ -207,6 +212,50 @@ public class FolderInfoUtils {
             return true;
         }
         return false;
+    }
+
+    public static int matchAndCorrectBadDates(FolderInfo folderInfoSource, FolderInfo folderInfoDestination) {
+        if (folderInfoSource == null || folderInfoSource.getFileInfoList() == null
+                || folderInfoDestination == null || folderInfoDestination.getFileInfoList() == null) {
+            return 0;
+        }
+
+        Map<Long, List<FileInfo>> destinationFilesBySize = new HashMap<>();
+        for (FileInfo destinationFile : folderInfoDestination.getFileInfoList()) {
+            if (destinationFile.getSize() > 0
+                    && destinationFile.getDate() > 0
+                    && !destinationFile.isBad()
+                    && !destinationFile.isIgnored()
+                    && !destinationFile.isTableDuplicated()
+                    && (destinationFile.isGood() || destinationFile.isConfirmed())) {
+                destinationFilesBySize
+                        .computeIfAbsent(destinationFile.getSize(), ignored -> new ArrayList<>())
+                        .add(destinationFile);
+            }
+        }
+
+        int correctedDates = 0;
+        for (FileInfo sourceFile : folderInfoSource.getFileInfoList()) {
+            if (sourceFile.getSize() <= 0 || !FileInfoUtils.isBad(sourceFile) || sourceFile.getDate() > 0) {
+                continue;
+            }
+
+            List<FileInfo> matches = destinationFilesBySize.get(sourceFile.getSize());
+            if (matches == null || matches.size() != 1) {
+                continue;
+            }
+
+            sourceFile.setDate(matches.get(0).getDate());
+            FileInfoUtils.setConfirmed(sourceFile);
+            correctedDates++;
+        }
+
+        if (correctedDates > 0) {
+            folderInfoSource.setFileInfoList(folderInfoSource.getFileInfoList());
+            folderInfoSource.setChanged(true);
+            calculateFolderInfoStatus(folderInfoSource);
+        }
+        return correctedDates;
     }
 
     public static boolean moveEntireFolderInfoSourceToDestination(Tables tables, List<FolderInfo> selected, FolderInfo folderInfoSrc, String destinationPath) throws IOException {
@@ -392,7 +441,7 @@ public class FolderInfoUtils {
 //        return true;
 //    }
 
-    public static void cleanAllTables(Tables tables) throws SQLException {
+    public static void cleanUpAllTables(Tables tables) throws SQLException {
         cleanTable(tables.getSortIt_table());
         cleanTable(tables.getSorted_table());
     }
@@ -440,5 +489,30 @@ public class FolderInfoUtils {
             }
         }
         return false;
+    }
+
+    public static void scanForNewFiles(FolderInfo folderInfoDestination, Tables tables, ScheduledService<Void> monitorExternalDriveConnectivity) {
+        Path p = Paths.get(folderInfoDestination.getFolderPath());
+        if (!Files.exists(p)) {
+            Messages.warningText(Main.bundle.getString("cannotFindFolder") + ": " + folderInfoDestination.getFolderPath());
+            return;
+        }
+        if (folderInfoDestination.getFileInfoList() == null) {
+            folderInfoDestination.setFileInfoList(new ArrayList<>());
+        }
+
+        for (Path scannedFolder : scanFolders(p)) {
+            FolderInfo scannedFolderInfo = FolderInfoDao.loadFolderInfo(scannedFolder);
+            List<FileInfo> scannedFileInfos;
+            if (scannedFolderInfo != null && scannedFolderInfo.getFileInfoList() != null) {
+                scannedFileInfos = scannedFolderInfo.getFileInfoList();
+            } else {
+                scannedFolderInfo = new FolderInfo(scannedFolder);
+                scannedFileInfos = FileInfoUtils.createFileInfo_list(scannedFolderInfo);
+            }
+            if (scannedFileInfos != null) {
+                addFileInfoList(folderInfoDestination, scannedFileInfos);
+            }
+        }
     }
 }

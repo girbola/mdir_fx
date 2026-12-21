@@ -2,13 +2,24 @@ package com.girbola.fxml.main.merge;
 
 
 import com.girbola.controllers.main.merge.MergeDialogController;
+import com.girbola.controllers.main.tables.model.FolderInfo;
 import org.junit.jupiter.api.Test;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class MergeDialogControllerTest {
+
+    @Test
+    public void defaultFolderInfoInitializesFileList() {
+        FolderInfo folderInfo = new FolderInfo();
+
+        assertNotNull(folderInfo.getFileInfoList());
+        assertTrue(folderInfo.getFileInfoList().isEmpty());
+    }
 
     @Test
     public void testDefinePathByLocationEventUserName() {

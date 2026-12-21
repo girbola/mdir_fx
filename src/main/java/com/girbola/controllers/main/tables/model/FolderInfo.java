@@ -75,6 +75,7 @@ public class FolderInfo implements TableValues_inf {
         this.connected = new SimpleBooleanProperty(false);
         this.copied = new SimpleIntegerProperty(0);
         this.dateDifference = new SimpleDoubleProperty(0);
+        this.fileInfoList = new ArrayList<>();
         this.folderFiles = new SimpleIntegerProperty(0);
         this.folderImageFiles = new SimpleIntegerProperty(0);
         this.folderPath = new SimpleStringProperty("");

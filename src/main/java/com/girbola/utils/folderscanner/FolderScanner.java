@@ -1,9 +1,7 @@
 package com.girbola.utils.folderscanner;
 
 import com.girbola.filelisting.ValidatePathUtils;
-import common.utils.FileUtils;
 import java.io.IOException;
-import java.nio.file.DirectoryStream;
 import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.Path;
