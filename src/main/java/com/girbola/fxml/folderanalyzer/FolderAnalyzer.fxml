@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.chart.PieChart?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ProgressIndicator?>
+<?import javafx.scene.control.SplitPane?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.AnchorPane?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<AnchorPane xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.girbola.controllers.folderanalyzer.FolderAnalyzerController">
+   <children>
+      <BorderPane AnchorPane.bottomAnchor="-1.0" AnchorPane.leftAnchor="-1.0" AnchorPane.rightAnchor="-1.0" AnchorPane.topAnchor="-1.0">
+          <top>
+              <VBox spacing="10" styleClass="header-box">
+                  <padding>
+                      <Insets bottom="12" left="16" right="16" top="14" />
+                  </padding>
+                  <HBox alignment="CENTER_LEFT" spacing="10">
+                      <Label styleClass="app-title" text="Folder Content Analyzer" />
+                      <Region HBox.hgrow="ALWAYS" />
+                      <ProgressIndicator fx:id="progressIndicator" prefHeight="22" prefWidth="22" visible="false" />
+                  </HBox>
+                  <HBox alignment="CENTER_LEFT" spacing="8">
+                      <Label text="Folder:" />
+                      <TextField fx:id="pathField" promptText="Select or enter a folder path..." HBox.hgrow="ALWAYS" />
+                      <Button onAction="#onBrowse" text="Browse..." />
+                      <CheckBox fx:id="recursiveCheckBox" selected="true" text="Include subfolders" />
+                      <Button fx:id="analyzeButton" onAction="#onAnalyze" styleClass="primary-btn" text="Analyze" />
+                      <Button fx:id="exportButton" onAction="#onExportCsv" text="Export CSV" />
+                  </HBox>
+              </VBox>
+          </top>
+      
+          <center>
+              <SplitPane dividerPositions="0.68" styleClass="content-split">
+                  <VBox spacing="8">
+                      <padding>
+                          <Insets bottom="10" left="16" right="10" top="10" />
+                      </padding>
+                      <HBox spacing="12">
+                          <VBox styleClass="stat-card" HBox.hgrow="ALWAYS">
+                              <Label styleClass="stat-label" text="Total Files" />
+                              <Label fx:id="totalFilesLabel" styleClass="stat-value" text="0" />
+                          </VBox>
+                          <VBox styleClass="stat-card" HBox.hgrow="ALWAYS">
+                              <Label styleClass="stat-label" text="Subfolders" />
+                              <Label fx:id="totalFoldersLabel" styleClass="stat-value" text="0" />
+                          </VBox>
+                          <VBox styleClass="stat-card" HBox.hgrow="ALWAYS">
+                              <Label styleClass="stat-label" text="Total Size" />
+                              <Label fx:id="totalSizeLabel" styleClass="stat-value" text="0 B" />
+                          </VBox>
+                      </HBox>
+      
+                      <TextField fx:id="searchField" promptText="Filter by name, extension, or path..." />
+      
+                      <TableView fx:id="filesTable" VBox.vgrow="ALWAYS">
+                          <columns>
+                              <TableColumn fx:id="nameColumn" prefWidth="180" text="Name" />
+                              <TableColumn fx:id="typeColumn" prefWidth="70" text="Type" />
+                              <TableColumn fx:id="extColumn" prefWidth="85" text="Extension" />
+                              <TableColumn fx:id="sizeColumn" prefWidth="95" text="Size" />
+                              <TableColumn fx:id="modifiedColumn" prefWidth="145" text="Last Modified" />
+                              <TableColumn fx:id="pathColumn" prefWidth="240" text="Relative Path" />
+                          </columns>
+                      </TableView>
+                  </VBox>
+      
+                  <VBox spacing="8">
+                      <padding>
+                          <Insets bottom="10" left="10" right="16" top="10" />
+                      </padding>
+                      <Label styleClass="section-title" text="Files by Extension" />
+                      <PieChart fx:id="extensionChart" labelsVisible="true" legendVisible="true" VBox.vgrow="ALWAYS" />
+                  </VBox>
+              </SplitPane>
+          </center>
+      
+          <bottom>
+              <HBox alignment="CENTER_LEFT" styleClass="status-bar">
+                  <padding>
+                      <Insets bottom="6" left="16" right="16" top="6" />
+                  </padding>
+                  <Label fx:id="statusLabel" text="Ready" />
+              </HBox>
+          </bottom>
+      </BorderPane>
+   </children>
+</AnchorPane>

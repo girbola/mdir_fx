@@ -547,6 +547,7 @@ public class FolderInfoUtils {
     public static void cleanUpAllTables(Tables tables) throws SQLException {
         cleanTable(tables.getSortIt_table());
         cleanTable(tables.getSorted_table());
+        cleanTable(tables.getAsItIs_table());
     }
 
     public static void cleanTable(TableView<FolderInfo> table) throws SQLException {
@@ -565,19 +566,18 @@ public class FolderInfoUtils {
             }
 
             FileInfoUtils.cleanList(folderInfo.getFileInfoList());
+        }
+
+        if (!removeList.isEmpty()) {
+            table.getItems().removeAll(removeList);
             boolean deletedSavedFolders = ConfigurationSavedFoldersDao.deleteSavedFolders(removeList);
             if (deletedSavedFolders) {
                 Messages.sprintf("Deleted saved folders from database");
             }
-
+            for (FolderInfo folderInfoToRemove : removeList) {
+                Messages.sprintf("Removed folderInfo from table: " + folderInfoToRemove.getFolderPath());
+            }
         }
-
-//
-//        SavedFolderInfos savedFolderInfos = Main.getSavedFolderInfos();
-//        for (FolderInfo folderInfo : removeList) {
-//            savedFolderInfos.getFolderInfoList().remove(folderInfo);
-//            table.getItems().remove(folderInfo);
-//        }
 
     }
 

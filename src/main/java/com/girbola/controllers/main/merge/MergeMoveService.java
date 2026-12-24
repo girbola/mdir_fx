@@ -70,6 +70,9 @@ public class MergeMoveService {
                 String originalEvent = fileInfo.getEvent();
                 String originalLocation = fileInfo.getLocation();
                 String originalUser = fileInfo.getUser();
+                String originalDestination = fileInfo.getDestination_Path();
+                String originalWorkDir = fileInfo.getWorkDir();
+                String originalWorkDirSerial = fileInfo.getWorkDirDriveSerialNumber();
                 Optional<Path> movedPath;
                 try {
                     movedPath = moveFile(
@@ -80,13 +83,15 @@ public class MergeMoveService {
                             userName,
                             destinationPathResolver);
                 } catch (IOException e) {
-                    restoreSourceMetadata(fileInfo, originalPath, originalEvent, originalLocation, originalUser);
+                    restoreSourceMetadata(fileInfo, originalPath, originalEvent, originalLocation, originalUser,
+                            originalDestination, originalWorkDir, originalWorkDirSerial);
                     errors.add("Cannot move " + originalPath + ": " + e.getMessage());
                     continue;
                 }
 
                 if (movedPath.isEmpty()) {
-                    restoreSourceMetadata(fileInfo, originalPath, originalEvent, originalLocation, originalUser);
+                    restoreSourceMetadata(fileInfo, originalPath, originalEvent, originalLocation, originalUser,
+                            originalDestination, originalWorkDir, originalWorkDirSerial);
                     errors.add("Destination already contains a same-size file for " + originalPath);
                     stopped = true;
                     break;
@@ -119,11 +124,15 @@ public class MergeMoveService {
     }
 
     private void restoreSourceMetadata(
-            FileInfo fileInfo, String originalPath, String originalEvent, String originalLocation, String originalUser) {
+            FileInfo fileInfo, String originalPath, String originalEvent, String originalLocation, String originalUser,
+            String originalDestination, String originalWorkDir, String originalWorkDirSerial) {
         fileInfo.setOrgPath(originalPath);
         fileInfo.setEvent(originalEvent);
         fileInfo.setLocation(originalLocation);
         fileInfo.setUser(originalUser);
+        fileInfo.setDestination_Path(originalDestination);
+        fileInfo.setWorkDir(originalWorkDir);
+        fileInfo.setWorkDirDriveSerialNumber(originalWorkDirSerial);
     }
 
     public Optional<Path> moveFile(

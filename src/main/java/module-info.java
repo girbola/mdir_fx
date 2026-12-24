@@ -108,6 +108,7 @@ module com.girbola {
     opens com.girbola.controllers.datefixer.table to javafx.fxml;
     opens com.girbola.controllers.datefixer.tasks to javafx.fxml;
     opens com.girbola.controllers.datefixer.utils to javafx.fxml;
+    opens com.girbola.controllers.folderanalyzer to javafx.fxml, javafx.base;
     opens com.girbola.controllers.folderscanner to javafx.fxml;
     opens com.girbola.controllers.folderscanner.choosefolders to javafx.fxml;
     opens com.girbola.controllers.folderscanner.folderpicker to javafx.fxml;

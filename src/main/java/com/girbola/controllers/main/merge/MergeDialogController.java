@@ -10,6 +10,7 @@ import com.girbola.controllers.main.tables.tabletype.TableType;
 import com.girbola.fileinfo.FileInfo;
 import com.girbola.messages.Messages;
 import com.girbola.misc.Misc;
+import com.girbola.persistence.configuration.ConfigurationSavedFoldersDao;
 import com.girbola.persistence.folderinfo.FolderInfoDao;
 import common.utils.FileUtils;
 import java.io.IOException;
@@ -19,7 +20,7 @@ import java.nio.file.Paths;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
-import javafx.application.Platform;
+import java.util.logging.Level;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.event.ActionEvent;
@@ -32,7 +33,9 @@ import javafx.scene.control.TableView;
 import javafx.scene.control.ToggleGroup;
 import javafx.stage.Stage;
 import javafx.util.StringConverter;
+import lombok.extern.java.Log;
 
+@Log
 public class MergeDialogController {
 
     private final String ERROR = MergeDialogController.class.getSimpleName();
@@ -40,12 +43,12 @@ public class MergeDialogController {
 
     private ObservableList<FolderInfo> paths = FXCollections.observableArrayList();
 
-    private ModelMain model_main;
+    private ModelMain modelMain;
     private Tables tables;
     private TableView<FolderInfo> table;
     private String tableType;
 
-    private ToggleGroup selectedTableType = new ToggleGroup();
+    private ToggleGroup selectedToggleGroupTableType = new ToggleGroup();
 
     //@formatter:off
 	@FXML private Button apply_and_copy_btn;
@@ -64,8 +67,8 @@ public class MergeDialogController {
     @FXML private Label destinationPath_lbl;
 	@FXML private Label event_lbl;
 	@FXML private Label location_lbl;
-
 	//@formatter:on
+
     private void close() {
         Stage stage = (Stage) cancel_btn.getScene().getWindow();
         stage.close();
@@ -109,8 +112,7 @@ public class MergeDialogController {
 
             FolderInfo folderInfoDestination = FolderInfoDao.loadFolderInfo(destinationDirectory);
             if (folderInfoDestination == null) {
-                folderInfoDestination = new FolderInfo();
-                folderInfoDestination.setFolderPath(destinationDirectory.toFile().getAbsolutePath());
+                folderInfoDestination = new FolderInfo(destinationDirectory.toAbsolutePath());
                 folderInfoDestination.setTableType(
                         TableUtils.resolveTableTypeByPath(destinationDirectory).getType());
 
@@ -130,54 +132,21 @@ public class MergeDialogController {
         Main.setProcessCancelled(true);
     }
 
-    private void ensureDestinationFileList(FolderInfo folderInfo) {
-        if (folderInfo.getFileInfoList() == null) {
-            folderInfo.setFileInfoList(new ArrayList<>());
-        }
-    }
-
-    private void addDestinationToTableOnce(FolderInfo folderInfoDestination) {
-        ensureDestinationFileList(folderInfoDestination);
-
-        String destinationTableType = folderInfoDestination.getTableType();
-        if (destinationTableType == null || destinationTableType.isEmpty()) {
-            destinationTableType = TableUtils.resolveTableTypeByPath(
-                    Paths.get(folderInfoDestination.getFolderPath())).getType();
-            folderInfoDestination.setTableType(destinationTableType);
-        }
-
-        TableView<FolderInfo> destinationTable =
-                model_main.tables().getTableByType(destinationTableType);
-        if (destinationTable == null) {
-            Messages.sprintfError("Could not find destination table for type: " + destinationTableType);
-            return;
-        }
-
-        for (FolderInfo existing : destinationTable.getItems()) {
-            if (existing.getFolderPath().equals(folderInfoDestination.getFolderPath())) {
-                ensureDestinationFileList(existing);
-                for (FileInfo fileInfo : folderInfoDestination.getFileInfoList()) {
-                    if (!existing.getFileInfoList().contains(fileInfo)) {
-                        existing.getFileInfoList().add(fileInfo);
-                    }
-                }
-                existing.setChanged(true);
-                return;
-            }
-        }
-
-        destinationTable.getItems().add(folderInfoDestination);
-    }
-
     @FXML
     private void apply_and_move_btn_action(ActionEvent event) {
         // Collect the destination path and event metadata before starting the move.
+        log.info("[MergeDialogController] apply_and_move_btn_action called");
         String absolutePath = getSelectedDestinationPath();
         String eventName = getEventName();
         String locationName = getLocationName();
         String userName = getUserName();
-
-        Messages.sprintf("absolutePath " + absolutePath + " locationName were= '" + locationName + " eventName were= " + eventName + " tableType: " + " userName: " + userName);
+        if (selectedToggleGroupTableType.getSelectedToggle() == null
+                || selectedToggleGroupTableType.getSelectedToggle().getUserData() == null) {
+            Messages.warningText("Select a table type");
+            return;
+        }
+        String moveToSelectedTable = selectedToggleGroupTableType.getSelectedToggle().getUserData().toString();
+        log.info("absolutePath " + absolutePath + " locationName were= '" + locationName + " eventName were= " + eventName + " tableType: " + moveToSelectedTable + " userName: " + userName + "\nmoveToSelectedTable " + moveToSelectedTable);
 
         // Stop the operation when the destination path or source selection is missing.
         if (absolutePath.isEmpty()) {
@@ -195,21 +164,21 @@ public class MergeDialogController {
         if (folderInfoDestination == null) {
             return;
         }
-
-        // Refresh the destination before moving files so existing files are included in duplicate checks.
-        FolderInfoUtils.scanForNewFiles(folderInfoDestination, model_main.tables(), model_main.getMonitorExternalDriveConnectivity());
-
-        // Ignore source folders that have no file list, then move the selected files.
-        selectedSources.removeIf(folderInfoSource -> folderInfoSource.getFileInfoList() == null);
-        MergeMoveService.MoveResult result = mergeMoveService.moveSelectedFiles(
-                selectedSources,
-                folderInfoDestination,
-                eventName,
-                locationName,
-                userName,
+        TableView<FolderInfo> destinationTable = modelMain.tables().getTableByType(moveToSelectedTable);
+        if (destinationTable == null) {
+            Messages.sprintfError("Could not find destination table for type: " + moveToSelectedTable);
+            return;
+        }
+        MergeMoveWorkflow workflow = new MergeMoveWorkflow(mergeMoveService,
+                destination -> FolderInfoUtils.scanForNewFiles(
+                        destination, modelMain.tables(), modelMain.getMonitorExternalDriveConnectivity()));
+        MergeMoveWorkflow.Result workflowResult = workflow.execute(new MergeMoveWorkflow.Request(
+                selectedSources, table.getItems(), destinationTable.getItems(),
+                folderInfoDestination, moveToSelectedTable, eventName, locationName, userName,
                 fileInfo -> FileUtils.getFileNameDateWithEventAndLocation(
                         fileInfo, folderInfoDestination.getFolderPath()),
-                Main::getProcessCancelled);
+                Main::getProcessCancelled));
+        MergeMoveService.MoveResult result = workflowResult.move();
 
         // Mark the application as changed when files are moved or dates are corrected.
         if (result.correctedDates() > 0 || result.movedFiles() > 0) {
@@ -222,38 +191,29 @@ public class MergeDialogController {
 
         // Report all move errors and preserve cancellation state for the process.
         for (String error : result.errors()) {
-            Messages.sprintfError(error);
+            log.log(Level.SEVERE, "Error moving file: " + error);
+            Messages.sprintfError("Error moving file: " + error);
         }
         if (result.stopped()) {
+            log.info("Move operation was cancelled by the user.");
             Main.setProcessCancelled(true);
         }
 
-        // Refresh the destination file list after the move completes.
-        ensureDestinationFileList(folderInfoDestination);
-
-        // Remove source folder rows that no longer contain files.
-        for (FolderInfo folderInfoSource : selectedSources) {
-            if (folderInfoSource.getFileInfoList() != null && folderInfoSource.getFileInfoList().isEmpty()) {
-                table.getItems().remove(folderInfoSource);
+        if (!workflowResult.removedSources().isEmpty()) {
+            try {
+                ConfigurationSavedFoldersDao.deleteSavedFolders(workflowResult.removedSources());
+            } catch (SQLException e) {
+                Messages.sprintfError("Could not remove empty saved folders: " + e.getMessage());
             }
         }
 
-        // Clean up empty folders and update the destination table.
-        try {
-            FolderInfoUtils.cleanUpAllTables(model_main.tables());
-        } catch (SQLException e) {
-            Messages.sprintfError("Could not clean empty table folders: " + e.getMessage());
-        }
-
-        if (!folderInfoDestination.getFileInfoList().isEmpty()) {
-            addDestinationToTableOnce(folderInfoDestination);
-        }
         TableUtils.refreshAllTableContent(tables);
         close();
     }
 
     @FXML
     private void apply_btn_action(ActionEvent event) {
+        log.info("[MergeDialogController] apply_btn_action called");
         if (Main.conf.getWorkDir() == null) {
             Messages.warningText("copySelectedTableRows Workdir were null");
             return;
@@ -262,6 +222,12 @@ public class MergeDialogController {
             Messages.warningText("copySelectedTableRows Workdir were empty");
             return;
         }
+        if (selectedToggleGroupTableType.getSelectedToggle() == null
+                || selectedToggleGroupTableType.getSelectedToggle().getUserData() == null) {
+            Messages.warningText("Select a table type");
+            return;
+        }
+        String selectedType = selectedToggleGroupTableType.getSelectedToggle().getUserData().toString();
         String eventName = "";
         String locationName = "";
         String userName = "";
@@ -275,6 +241,11 @@ public class MergeDialogController {
         if (!user_cmb.getEditor().getText().isEmpty()) {
             userName = user_cmb.getEditor().getText().trim();
         }
+//        sortitTableSelected;
+//        sortedTableSelected;
+//        asitisTableSelected;
+
+//        table
         Messages.sprintf(
                 "locationName were= '" + locationName + " eventName were= " + eventName + " userName: " + userName);
 
@@ -306,9 +277,9 @@ public class MergeDialogController {
                 }
                 fileInfo.setCopied(false);
                 folderInfo.setChanged(true);
-                folderInfo.setTableType(selectedTableType.getSelectedToggle().getUserData().toString());
+                folderInfo.setTableType(selectedType);
                 Main.setChanged(true);
-                Messages.sprintf("Destination path would be: " + fileInfo.getDestination_Path());
+                Messages.sprintf("Destination path would be: " + fileInfo.getDestination_Path() + " tabletype is: " + folderInfo.getTableType());
             }
         }
         TableUtils.refreshAllTableContent(tables);
@@ -329,11 +300,13 @@ public class MergeDialogController {
 
     @FXML
     private void cancel_btn_action(ActionEvent event) {
+        log.info("[MergeDialogController] cancel_btn_action called");
         close();
     }
 
-    public void init(ModelMain model_main, Tables tables, TableView<FolderInfo> table, String tableType) {
-        this.model_main = model_main;
+    public void init(ModelMain modelMain, Tables tables, TableView<FolderInfo> table, String tableType) {
+        log.info("[MergeDialogController] init called");
+        this.modelMain = modelMain;
         this.tables = tables;
         this.table = table;
         this.tableType = tableType;
@@ -368,19 +341,21 @@ public class MergeDialogController {
 
         selectedDestinationPath_cmb.getSelectionModel().select(0);
 
-        Platform.runLater(() -> {
-            sortitTableSelected.setUserData(TableType.SORTIT.getType());
-            sortedTableSelected.setUserData(TableType.SORTED.getType());
-            asitisTableSelected.setUserData(TableType.ASITIS.getType());
+        sortitTableSelected.setUserData(TableType.SORTIT.getType());
+        sortedTableSelected.setUserData(TableType.SORTED.getType());
+        asitisTableSelected.setUserData(TableType.ASITIS.getType());
 
-            sortitTableSelected.setToggleGroup(selectedTableType);
-            sortedTableSelected.setToggleGroup(selectedTableType);
-            asitisTableSelected.setToggleGroup(selectedTableType);
+        sortitTableSelected.setToggleGroup(selectedToggleGroupTableType);
+        sortedTableSelected.setToggleGroup(selectedToggleGroupTableType);
+        asitisTableSelected.setToggleGroup(selectedToggleGroupTableType);
 
+        if (selectedToggleGroupTableType.getSelectedToggle() == null) {
             sortitTableSelected.setSelected(true);
-        });
-        selectedTableType.selectedToggleProperty().addListener((ov, old_toggle, new_toggle) -> {
-            Messages.sprintf("fromString: " + selectedTableType.getSelectedToggle().getUserData().toString() + " NEWNWNWN: " + new_toggle.getUserData().toString());
+        }
+        selectedToggleGroupTableType.selectedToggleProperty().addListener((ov, old_toggle, new_toggle) -> {
+            if (new_toggle != null) {
+                Messages.sprintf("Selected table type: " + new_toggle.getUserData());
+            }
         });
 
         selectedDestinationPath_cmb.getEditor().textProperty().addListener((obs, oldText, newText) -> {

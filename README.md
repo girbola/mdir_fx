@@ -90,6 +90,17 @@ Java styles still contain their own colors.
 - JDK 25 or later (Maven and the application runtime)
 - JavaFX 27.0.1.1
 
+### Merge move tests
+
+Run the merge regression tests without opening JavaFX:
+
+```powershell
+mvn -q '-Dtest=MergeMoveWorkflowTest,MergeMoveServiceTest,MergeDialogControllerTest' test
+```
+
+The move tests use JUnit temporary directories, not your media folders. Add new
+filesystem scenarios to `MergeMoveWorkflowTest` or `MergeMoveServiceTest`.
+
 For an IntelliJ modular application run, add the following VM options to the
 run configuration to allow JavaFX, SQLite, and JNA to load native libraries:
 

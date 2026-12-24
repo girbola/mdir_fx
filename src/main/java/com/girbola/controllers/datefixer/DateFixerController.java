@@ -8,6 +8,7 @@ import com.girbola.controllers.datefixer.table.EXIF_Data_Selector;
 import com.girbola.controllers.datefixer.utils.DateFixGuiUtils;
 import com.girbola.controllers.datefixer.utils.DateFixerControllerUtils;
 import com.girbola.controllers.datefixer.utils.DestinationResolver;
+import com.girbola.controllers.folderanalyzer.FolderAnalyzer;
 import com.girbola.controllers.main.ImportImages;
 import com.girbola.controllers.main.ModelMain;
 import com.girbola.controllers.main.tables.TableUtils;
@@ -914,6 +915,12 @@ public class DateFixerController {
             }
         }
     }
+
+    @FXML private void folderAnalyzer_btn_action(ActionEvent event) {
+        Messages.sprintf("folderAnalyzer_btn_action");
+        FolderAnalyzer.folderAnalyzer(Main.getMain_stage(), modelDatefix.getCurrentFolderPath());
+
+    }
     @FXML private void select_all_btn_action(ActionEvent event) {
         sprintf("select_all_btn_action");
 
@@ -922,9 +929,10 @@ public class DateFixerController {
                 modelDatefix.getSelectionModel().addAll(n);
             }
         }
-        ObservableList<EXIF_Data_Selector> listi = modelDatefix.getCameras_TableView().getItems();
 
-        for (EXIF_Data_Selector eds : listi) {
+        ObservableList<EXIF_Data_Selector> cameraDataSelector = modelDatefix.getCameras_TableView().getItems();
+
+        for (EXIF_Data_Selector eds : cameraDataSelector) {
             eds.setIsShowing(false);
         }
     }
@@ -944,6 +952,7 @@ public class DateFixerController {
         TableUtils.refreshTableContent(modelDatefix.getDates_TableView());
         TableUtils.refreshTableContent(modelDatefix.getEvents_TableView());
         TableUtils.refreshTableContent(modelDatefix.getLocations_TableView());
+
     }
     @FXML private void select_invert_btn_action(ActionEvent event) {
         sprintf("select_invert_btn_action");
@@ -1018,6 +1027,7 @@ public class DateFixerController {
 	}
 
    @FXML private void copyToMisc_btn_action(ActionEvent event) {
+        Messages.sprintf("[DEBUG] copyToMisc_btn_action Copying to Working as Misc");
 		if (modelDatefix.getSelectionModel().getSelectionList().isEmpty()) {
 			warningText(bundle.getString("youHaventSelectedMedia"));
 			return;
@@ -1026,9 +1036,10 @@ public class DateFixerController {
             Messages.warningText(bundle.getString("cannotFindWorkDir"));
             return;
         }
+
 		ConcurrencyUtils.stopExecThread();
 
-		List<FileInfo> fileInfo_list = new ArrayList<>();
+		List<FileInfo> fileInfoList = new ArrayList<>();
 
 		for (Node n : DateFixerControllerUtils.getImageFrameNodes(modelDatefix.getSelectionModel().getSelectionList())) {
 			FileInfo fileInfo = (FileInfo) n.getUserData();
@@ -1039,14 +1050,14 @@ public class DateFixerController {
 			Path dest = DestinationResolver.getDestinationFileNameMisc(source, fileInfo);
 			if (dest != null && Main.conf.getDrive_connected()) {
 				DateFixerControllerUtils.applyDestination(fileInfo, dest, Main.conf.getWorkDir(), Main.conf.getWorkDirSerialNumber());
-				fileInfo_list.add(fileInfo);
+				fileInfoList.add(fileInfo);
 			} else {
 				sprintf("3Dest were null. process is about to be cancelled");
 				break;
 			}
 		}
 
-		operateFilesTask(fileInfo_list);
+		operateFilesTask(fileInfoList);
 
 	}
 
